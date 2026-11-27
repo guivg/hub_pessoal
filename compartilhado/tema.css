@@ -53,14 +53,14 @@ button{cursor:pointer}
 
 .pagina{max-width:var(--largura);margin:0 auto;padding:1.5rem 1.125rem 6rem}
 
-/* Cabeçalho padrão das ferramentas: "← Hub" + título com ícone */
+/* Cabeçalho padrão das ferramentas: "← Hub" à esquerda, título com ícone à direita */
 .topo{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 1rem}
 .topo h1{display:flex;align-items:center;gap:.625rem;font:600 1.375rem/1.2 var(--fonte);letter-spacing:-.01em;margin:0}
 .topo h1 svg{width:2rem;height:2rem;flex:none}
 .voltar{
   display:inline-flex;align-items:center;gap:.25rem;
   color:var(--suave);text-decoration:none;font-size:.875rem;font-weight:500;
-  padding:.375rem .625rem;margin-right:-.625rem;border-radius:.5rem;
+  padding:.375rem .625rem;margin-left:-.625rem;border-radius:.5rem;
 }
 .voltar:hover{color:var(--tinta);background:var(--folha-clara)}
 

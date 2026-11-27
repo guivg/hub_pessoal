@@ -62,6 +62,8 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
 .comanda ul{list-style:none;margin:0;padding:0}
 .comanda li{padding:.0625rem 0}
 .comanda .nada{color:var(--suave)}
+.comanda .obs-cat{display:block;width:100%;margin-top:.375rem;background:none;border:0;border-left:2px solid var(--linha);padding:.125rem .625rem;color:var(--suave)}
+.comanda .obs-cat:focus{border-left-color:var(--folha);color:var(--tinta);outline:none}
 .obs{margin-top:1.25rem}
 .obs label{display:block;font-weight:600;font-size:.8125rem;color:var(--suave);margin-bottom:.375rem}
 .obs textarea{width:100%;min-height:4rem;resize:vertical;background:var(--papel);border:1px solid var(--linha);border-radius:.5rem;padding:.5rem .75rem}
@@ -95,8 +97,8 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
 <body>
 <div class="pagina">
   <header class="topo">
-    <h1><svg viewBox="12 12 76 76" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M27 47 A23 23 0 0 1 73 47 Z" fill="currentColor"/><path d="M27 53 L47 53 L47 73 A23 23 0 0 1 27 53 Z M53 53 L73 53 A23 23 0 0 1 53 73 Z" fill="currentColor" opacity=".35"/></svg>Menu</h1>
     <a class="voltar" href="../../">&larr; Hub</a>
+    <h1><svg viewBox="12 12 76 76" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M27 47 A23 23 0 0 1 73 47 Z" fill="currentColor"/><path d="M27 53 L47 53 L47 73 A23 23 0 0 1 27 53 Z M53 53 L73 53 A23 23 0 0 1 53 73 Z" fill="currentColor" opacity=".35"/></svg>Menu</h1>
   </header>
 
   <nav class="nav" aria-label="Seções">
@@ -115,7 +117,7 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
           <label for="obs">Observações</label>
           <button type="button" class="link" id="limpar-obs" hidden>Limpar</button>
         </div>
-        <textarea id="obs" placeholder="Ex.: frango sem pimenta, arroz em porções pequenas"></textarea>
+        <textarea id="obs" placeholder="Uma por linha. Ex.:&#10;Frango sem pimenta&#10;Arroz em porções pequenas"></textarea>
       </div>
       <div class="acoes">
         <button type="button" class="botao cheio" id="copiar">Copiar resumo</button>
@@ -153,7 +155,7 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
   var PADRAO = {
     proteinas: ['Patinho moído','Carne de panela','Sobrecoxa desossada','Filé de frango','Filé de boi','Parmegiana','Frango em cubos','Estrogonofe de frango','Picadinho de filé de boi','Picadinho de filé de frango','Rosbife','Tilápia','Salmão','Moela','Medalhão de frango','Medalhão de boi','Patinho moído com cenoura e batata'],
     saladas: ['Alface','Rúcula','Agrião','Espinafre','Couve fininha (crua)','Repolho fatiado','Tomate','Pepino','Cenoura ralada','Beterraba (cozida ou crua)','Cebola roxa fatiada','Rabanete fatiado','Palmito','Milho','Grão-de-bico cozido','Manga em cubos'],
-    acompanhamentos: ['Arroz branco','Arroz integral','Arroz à grega','Feijão carioca','Feijão preto','Lentilha','Mandioca cozida','Purê de mandioca','Batata-doce assada','Purê de batata-doce','Batata inglesa assada','Batata cozida','Batata sauté','Purê de batata inglesa','Purê de batata-baroa','Quinoa','Nhoque','Farofa temperada','Purê de abóbora','Brócolis no vapor','Brócolis salteado','Arroz de brócolis','Couve refogada','Vagem refogada','Vagem com ovos','Vagem com cenoura','Aspargos grelhados','Couve-flor assada','Couve-flor salteada','Repolho refogado','Abóbora assada','Cenoura assada','Berinjela com tomate','Abobrinha grelhada','Pimentão salteado','Chuchu refogado','Jiló refogado','Rabanete salteado','Cogumelos salteados','Quiabo refogado','Milho na manteiga','Legumes grelhados','Legumes assados'],
+    acompanhamentos: ['Arroz branco','Arroz integral','Arroz à grega','Feijão carioca','Feijão preto','Lentilha','Mandioca cozida','Purê','Batata cozida','Batata sauté','Quinoa','Nhoque','Farofa temperada','Brócolis no vapor','Brócolis salteado','Arroz de brócolis','Couve refogada','Vagem refogada','Vagem com ovos','Vagem com cenoura','Aspargos grelhados','Couve-flor salteada','Repolho refogado','Berinjela com tomate','Abobrinha grelhada','Pimentão salteado','Chuchu refogado','Jiló refogado','Rabanete salteado','Cogumelos salteados','Quiabo refogado','Milho na manteiga','Legumes grelhados','Legumes assados'],
     extras: ['Marinada de frango','Bife de boi temperado','Tabuleiro de peixe com legumes','Carne para ensopado temperada','Legumes fatiados para salteado','Kafta moldada crua','Tabuleiro de frango com batatas','Marinada de peixe','Feijoada completa','Tropeiro','Moqueca de peixe','Vaca atolada','Baião de dois','Galinhada','Fricassê de frango','Escondidinho de carne','Escondidinho de frango','Escondidinho de mandioca com carne seca'],
     preparacoes: ['Marinada de frango','Bifes temperados para passar','Lasanha montada'],
     frutas: ['Abacaxi picado','Manga picada','Mamão picado','Melão picado','Melancia picada','Morango lavado','Uva lavada','Kiwi picado','Laranja descascada','Salada de frutas']
@@ -163,7 +165,8 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
   var PADRAO_SUBS = {
     acompanhamentos: {
       'Legumes grelhados': ['Abobrinha','Berinjela','Pimentão','Cebola','Cenoura','Aspargos','Cogumelos','Tomate','Chuchu','Brócolis'],
-      'Legumes assados': ['Abóbora','Cenoura','Batata','Batata-doce','Beterraba','Cebola','Couve-flor','Brócolis','Pimentão','Abobrinha','Berinjela']
+      'Legumes assados': ['Abóbora','Cenoura','Batata inglesa','Batata-doce','Beterraba','Cebola','Couve-flor','Brócolis','Pimentão','Abobrinha','Berinjela'],
+      'Purê': ['Abóbora','Batata-baroa','Batata-doce','Batata inglesa','Mandioca']
     },
     frutas: {
       'Salada de frutas': ['Abacaxi','Manga','Mamão','Melão','Banana','Maçã','Morango','Uva','Kiwi','Laranja']
@@ -173,6 +176,7 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
   var CHAVE = 'meu-menu-v3';
   var CHAVE_ANTIGA = 'cozinha_estado_v4';
   var estado = carregar();
+  salvar(); // grava a migração já na primeira abertura
 
   function carregar(){
     var base = {opcoes: JSON.parse(JSON.stringify(PADRAO)), escolhas:{}, obs:''};
@@ -210,8 +214,52 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
       }
     });
     if(typeof base.obs !== 'string') base.obs = '';
+    if(!base.obsCat || typeof base.obsCat !== 'object') base.obsCat = {};
+    CATS.forEach(function(c){ if(typeof base.obsCat[c.id] !== 'string') base.obsCat[c.id] = ''; });
+    migrar(base);
     ordenar(base);
     return base;
+  }
+  // v2: purês viram "Purê" com sub-seleção; "X assada(o)" vira item de "Legumes assados".
+  // Também repõe os itens padrão de sub-seleção que se perderam na mudança para o hub.
+  function migrar(base){
+    if((base.versao || 0) >= 2) return;
+    var cat = 'acompanhamentos';
+    var op = base.opcoes[cat], subs = base.subs[cat], esc = base.escolhas[cat], subEscs = base.subEscolhas[cat];
+    function juntar(alvo, nome, itens){
+      if(op.indexOf(alvo) < 0) op.push(alvo);
+      var lista = subs[alvo] || [];
+      itens.concat((PADRAO_SUBS[cat] || {})[alvo] || []).forEach(function(i){
+        if(!lista.some(function(x){ return x.toLowerCase() === i.toLowerCase(); })) lista.push(i);
+      });
+      subs[alvo] = lista;
+    }
+    function consolidar(alvo, extrair){
+      var achados = [];
+      op.slice().forEach(function(n){
+        if(n === alvo) return;
+        var item = extrair(n);
+        if(!item) return;
+        item = item.charAt(0).toUpperCase() + item.slice(1);
+        achados.push(item);
+        op.splice(op.indexOf(n), 1);
+        var i = esc.indexOf(n);
+        if(i > -1){
+          esc.splice(i, 1);
+          if(esc.indexOf(alvo) < 0) esc.push(alvo);
+          if(!Array.isArray(subEscs[alvo])) subEscs[alvo] = [];
+          if(subEscs[alvo].indexOf(item) < 0) subEscs[alvo].push(item);
+        }
+        delete subs[n]; delete subEscs[n];
+      });
+      juntar(alvo, alvo, achados);
+    }
+    consolidar('Purê', function(n){ var m = /^Purê de (.+)$/i.exec(n); return m && m[1]; });
+    consolidar('Legumes assados', function(n){ var m = /^(.+) assad[ao]s?$/i.exec(n); return m && !/^legumes$/i.test(m[1]) && m[1]; });
+    if(op.indexOf('Legumes grelhados') > -1 && !(subs['Legumes grelhados'] || []).length){
+      subs['Legumes grelhados'] = PADRAO_SUBS[cat]['Legumes grelhados'].slice();
+    }
+    base.versao = 2;
   }
   function compara(x, y){ return x.localeCompare(y, 'pt-BR', {sensitivity:'base'}); }
   function ordenar(e){
@@ -330,6 +378,10 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
         var ul = el('ul');
         itens.forEach(function(n){ ul.appendChild(el('li', null, rotulo(c.id, n))); });
         s.appendChild(ul);
+        var campo = el('input', {'type':'text','class':'obs-cat','placeholder':'Observação de ' + c.nome.toLowerCase() + ' (opcional)','aria-label':'Observação de ' + c.nome,'maxlength':'200','autocomplete':'off'});
+        campo.value = estado.obsCat[c.id];
+        campo.addEventListener('input', function(){ estado.obsCat[c.id] = campo.value; salvar(); });
+        s.appendChild(campo);
       }
       comanda.appendChild(s);
     });
@@ -338,19 +390,27 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
     aviso.textContent = '';
   }
   function textoResumo(){
-    var linhas = ['Cardápio'];
+    var linhas = ['*Cardápio*'];
     CATS.forEach(function(c){
       var itens = escolhidasEmOrdem(c);
       if(itens.length){
         linhas.push('');
-        linhas.push(c.nome + ':');
+        linhas.push('*' + c.nome + '*');
         itens.forEach(function(n){ linhas.push('- ' + rotulo(c.id, n)); });
+        var oc = estado.obsCat[c.id].trim();
+        if(oc) linhas.push('> ' + oc);
       }
     });
-    if(estado.obs.trim()){
-      linhas.push(''); linhas.push('Observações: ' + estado.obs.trim());
+    var gerais = linhasObs();
+    if(gerais.length){
+      linhas.push(''); linhas.push('*Observações*');
+      gerais.forEach(function(o){ linhas.push('- _' + o + '_'); });
     }
     return linhas.join('\n');
+  }
+  // Observações gerais: uma por linha (ignora marcadores digitados no começo)
+  function linhasObs(){
+    return estado.obs.split('\n').map(function(l){ return l.replace(/^\s*[-•*]\s*/, '').trim(); }).filter(Boolean);
   }
   var limparObs = document.getElementById('limpar-obs');
   function mostrarLimparObs(){ limparObs.hidden = !estado.obs; }
@@ -366,15 +426,15 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
   // Limpar com opção de desfazer
   var guarda = null;
   function limparTudo(){
-    guarda = JSON.parse(JSON.stringify({escolhas: estado.escolhas, subEscolhas: estado.subEscolhas, obs: estado.obs}));
-    CATS.forEach(function(c){ estado.escolhas[c.id] = []; estado.subEscolhas[c.id] = {}; });
+    guarda = JSON.parse(JSON.stringify({escolhas: estado.escolhas, subEscolhas: estado.subEscolhas, obs: estado.obs, obsCat: estado.obsCat}));
+    CATS.forEach(function(c){ estado.escolhas[c.id] = []; estado.subEscolhas[c.id] = {}; estado.obsCat[c.id] = ''; });
     estado.obs = '';
     salvar();
   }
   function desfazer(){
     if(!guarda) return;
     if(guarda.soObs){ estado.obs = guarda.obs; }
-    else { estado.escolhas = guarda.escolhas; estado.subEscolhas = guarda.subEscolhas; estado.obs = guarda.obs; }
+    else { estado.escolhas = guarda.escolhas; estado.subEscolhas = guarda.subEscolhas; estado.obs = guarda.obs; estado.obsCat = guarda.obsCat; }
     guarda = null;
     salvar();
   }
@@ -402,7 +462,7 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
   });
 
   document.getElementById('limpar').addEventListener('click', function(){
-    if(!total() && !estado.obs){ aviso.textContent = 'Nada para limpar.'; return; }
+    if(!total() && !estado.obs && !CATS.some(function(c){ return estado.obsCat[c.id]; })){ aviso.textContent = 'Nada para limpar.'; return; }
     limparTudo();
     desenharResumo(); desenharBarra();
     avisoDesfazer('Escolhas e observações limpas.');
