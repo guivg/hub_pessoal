@@ -127,7 +127,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   ];
   function nomeCor(hex) { for (var k = 0; k < CORES.length; k++) if (CORES[k][0] === hex) return CORES[k][1]; return ''; }
 
-  // Cápsula padrão: [id, nome, categoria, cor, estações]
+  // Cápsula padrão: [id, nome, categoria, cor, estações, versão em que entrou (vazio = 1)]
   var PADRAO = [
     ['camiseta-branca', 'Camiseta branca', 'cima', '#FFFFFF', TODAS],
     ['camiseta-preta', 'Camiseta preta', 'cima', '#1A1A1A', TODAS],
@@ -185,20 +185,55 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     ['oculos-sol', 'Óculos de sol', 'acessorio', '#3A3A3A', TODAS],
     ['cachecol', 'Cachecol', 'acessorio', '#8A8D91', ['inverno']],
     ['gravata-marinho', 'Gravata marinho', 'acessorio', '#2A3550', TODAS],
-    ['gravata-vinho', 'Gravata vinho', 'acessorio', '#6E2233', TODAS]
+    ['gravata-vinho', 'Gravata vinho', 'acessorio', '#6E2233', TODAS],
+
+    // Acrescentadas na v2 (entram também em guarda-roupas já salvos)
+    ['camisa-henley', 'Camisa henley', 'cima', '#D9CFBF', TODAS, 2],
+    ['camiseta-marinho', 'Camiseta marinho', 'cima', '#1F2A44', TODAS, 2],
+    ['camisa-jeans', 'Camisa jeans', 'cima', '#4F6A8F', ['meia', 'inverno'], 2],
+    ['camisa-linho-ml', 'Camisa de linho manga longa', 'cima', '#EFE8DA', ['verao', 'meia'], 2],
+    ['polo-trico', 'Polo de tricô', 'cima', '#1F2A44', ['meia', 'inverno'], 2],
+    ['jeans-claro', 'Jeans claro', 'calca', '#7FA3CF', TODAS, 2],
+    ['calca-linho', 'Calça de linho off-white', 'calca', '#EFE8DA', ['verao', 'meia'], 2],
+    ['jogger-sarja', 'Calça jogger de sarja', 'calca', '#1A1A1A', TODAS, 2],
+    ['bermuda-jeans', 'Bermuda jeans', 'bermuda', '#4F6A8F', ['verao'], 2],
+    ['jaqueta-westfield', 'Jaqueta Westfield', 'camada', '#5B6340', ['meia', 'inverno'], 2],
+    ['cardiga-cinza', 'Cardigã cinza', 'camada', '#5F6266', ['meia', 'inverno'], 2],
+    ['jaqueta-camurca', 'Jaqueta de camurça', 'camada', '#7A4E2D', ['meia', 'inverno'], 2],
+    ['trench-coat', 'Trench coat bege', 'camada', '#D6C3A1', ['meia', 'inverno'], 2],
+    ['tenis-lona-branco', 'Tênis de lona branco', 'calcado', '#FFFFFF', TODAS, 2],
+    ['tenis-preto', 'Tênis preto minimalista', 'calcado', '#1A1A1A', TODAS, 2],
+    ['tenis-retro', 'Tênis retrô de camurça', 'calcado', '#8A8D91', TODAS, 2],
+    ['tenis-slip-on', 'Tênis slip-on', 'calcado', '#1F2A44', ['verao', 'meia'], 2],
+    ['alpargata', 'Alpargata', 'calcado', '#D9CFBF', ['verao'], 2],
+    ['dockside', 'Dockside', 'calcado', '#7A4E2D', ['verao', 'meia'], 2],
+    ['sandalia-couro', 'Sandália de couro', 'calcado', '#4A2F1E', ['verao'], 2],
+    ['desert-boot', 'Desert boot', 'calcado', '#D6C3A1', ['meia', 'inverno'], 2],
+    ['bota-chelsea', 'Bota chelsea marrom', 'calcado', '#4A2F1E', ['meia', 'inverno'], 2],
+    ['bone-marinho', 'Boné marinho', 'acessorio', '#1F2A44', TODAS, 2],
+    ['gorro-cinza', 'Gorro cinza', 'acessorio', '#5F6266', ['inverno'], 2]
   ];
-  function pecasPadrao() {
-    return PADRAO.map(function (p) {
-      return { id: p[0], nome: p[1], categoria: p[2], cor: p[3], estacoes: p[4].slice(), tenho: false, obs: '', link: '' };
-    });
+  function pecaPadrao(p) {
+    return { id: p[0], nome: p[1], categoria: p[2], cor: p[3], estacoes: p[4].slice(), tenho: false, obs: '', link: '' };
   }
+  function pecasPadrao() { return PADRAO.map(pecaPadrao); }
+  function idsPadrao() { return PADRAO.map(function (p) { return p[0]; }); }
+  function novoEstado() { return { pecas: pecasPadrao(), semente: idsPadrao() }; }
 
   // ═════ Estado (só neste aparelho) ═════
   // pecas: [{ id, nome, categoria, cor (da paleta), estacoes[], tenho, obs, link }]
   var CHAVE = 'guarda-roupa:v1';
   var estado;
   try { estado = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) {}
-  if (!estado || !Array.isArray(estado.pecas)) estado = { pecas: pecasPadrao() };
+  if (!estado || !Array.isArray(estado.pecas)) estado = novoEstado();
+  // semente: ids da cápsula padrão já oferecidos. Peças novas do padrão entram uma vez só;
+  // as que você excluiu não voltam.
+  if (!Array.isArray(estado.semente)) estado.semente = PADRAO.filter(function (p) { return !p[5]; }).map(function (p) { return p[0]; });
+  PADRAO.forEach(function (p) {
+    if (estado.semente.indexOf(p[0]) > -1) return;
+    estado.semente.push(p[0]);
+    if (!acharPeca(p[0])) estado.pecas.push(pecaPadrao(p));
+  });
   estado.pecas.forEach(function (p) { delete p.prioridade; });
   function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {} }
   salvar();
@@ -412,7 +447,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
         fecharEditor(); $('arquivo').value = ''; $('arquivo').click(); return;
       case 'restaurar':
         if (ui.confirmar !== 'restaurar') { ui.confirmar = 'restaurar'; manterConfirmar = true; break; }
-        estado = { pecas: pecasPadrao() }; ui.editando = null; salvar();
+        estado = novoEstado(); ui.editando = null; salvar();
         ui.aviso = 'Cápsula padrão restaurada.'; break;
       default: return;
     }
@@ -454,7 +489,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
         var dados = JSON.parse(leitor.result);
         var pecas = Array.isArray(dados) ? dados : dados.pecas;
         if (!Array.isArray(pecas) || !pecas.every(pecaValida)) throw new Error();
-        estado = { pecas: pecas.map(function (p) {
+        estado = { semente: idsPadrao(), pecas: pecas.map(function (p) {
           return { id: p.id, nome: p.nome, categoria: p.categoria, cor: corValida(p.cor) ? p.cor : '#8A8D91',
             estacoes: p.estacoes.filter(function (e) { return TODAS.indexOf(e) > -1; }),
             tenho: !!p.tenho, obs: p.obs ? String(p.obs) : '', link: linkValido(p.link) ? p.link : '' };
