@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Guarda-roupa</title>
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Guarda-roupa">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#F4F4F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151515" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../compartilhado/tema.css">
+<style>
+[hidden]{display:none!important}
+h3{font:600 .8125rem/1.3 var(--fonte);color:var(--suave);margin:0}
+.dica{color:var(--suave);font-size:.8125rem;margin:0}
+
+.botao{border:1px solid var(--linha);background:var(--papel);padding:.5rem 1rem;border-radius:.5rem;font-weight:600;font-size:.875rem}
+.botao.cheio{background:var(--folha);border-color:var(--folha);color:var(--folha-tinta)}
+.link{border:0;background:none;padding:.25rem 0;color:var(--folha);font-weight:600;font-size:.8125rem;text-decoration:underline;text-underline-offset:3px}
+.link.perigo{color:var(--perigo)}
+.chips{display:flex;flex-wrap:wrap;gap:.375rem}
+.chip{border:1px solid var(--linha);background:var(--papel);padding:.3125rem .75rem;border-radius:999px;font-size:.8125rem;min-height:2rem}
+.chip[aria-pressed="true"]{background:var(--folha);border-color:var(--folha);color:var(--folha-tinta);font-weight:500}
+
+/* resumo */
+.progresso{margin:0 0 1rem}
+.progresso .num{display:flex;justify-content:space-between;gap:.5rem;font-size:.8125rem;color:var(--suave);margin-bottom:.375rem}
+.progresso .num b{color:var(--tinta)}
+.barra{height:.375rem;background:var(--linha);border-radius:999px;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--folha);border-radius:999px;transition:width .2s}
+.filtros{display:grid;gap:.5rem;margin-bottom:1.25rem}
+
+/* categorias e peças */
+.cat{background:var(--papel);border:1px solid var(--linha);border-radius:.75rem;padding:.75rem 1rem .5rem;margin-bottom:.625rem}
+.cat-topo{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;margin-bottom:.25rem}
+.cat-topo .conta{color:var(--suave);font-size:.75rem}
+.itens{list-style:none;margin:0;padding:0}
+.linha{border-bottom:1px solid var(--linha)}
+.linha:last-child{border-bottom:0}
+.peca{display:flex;align-items:center;gap:.625rem}
+.peca .abrir{flex:1;min-width:0;display:flex;align-items:center;gap:.625rem;border:0;background:none;text-align:left;padding:.5rem 0;min-height:2.75rem}
+.cor{flex:none;width:1.125rem;height:1.125rem;border-radius:50%;border:1px solid var(--linha);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.nome{display:block}
+.meta{display:block;color:var(--suave);font-size:.75rem;line-height:1.35}
+.marcar{flex:none;border:0;background:none;padding:.625rem .25rem .625rem 0;margin-right:-.25rem;display:grid;place-items:center}
+.caixa{width:1.25rem;height:1.25rem;border:1.5px solid var(--suave);border-radius:.3125rem;display:grid;place-items:center}
+.marcar[aria-checked="true"] .caixa{background:var(--folha);border-color:var(--folha)}
+.marcar[aria-checked="true"] .caixa::after{content:"";width:.375rem;height:.6875rem;border:solid var(--folha-tinta);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.prio{display:inline-block;font-size:.6875rem;font-weight:600;color:var(--alerta);border:1px solid currentColor;border-radius:999px;padding:0 .375rem;margin-left:.375rem;vertical-align:1px}
+.vazio{color:var(--suave);font-size:.875rem;padding:.5rem 0 .75rem;margin:0}
+
+/* editor */
+.editor{background:var(--fundo);border:1px solid var(--linha);border-radius:.625rem;padding:.75rem;margin:.25rem 0 .75rem}
+.campo{width:100%;background:var(--papel);border:1px solid var(--linha);border-radius:.5rem;padding:.4375rem .75rem}
+textarea.campo{resize:vertical;min-height:3.5rem}
+.rot{display:block;font-weight:600;font-size:.75rem;color:var(--suave);margin:.75rem 0 .375rem}
+.rot:first-child{margin-top:0}
+.cor-linha{display:flex;gap:.5rem;align-items:center}
+.cor-linha input[type=color]{flex:none;width:2.75rem;height:2.375rem;padding:.125rem;border:1px solid var(--linha);border-radius:.5rem;background:var(--papel)}
+.cor-linha .campo{max-width:8rem;text-transform:uppercase}
+.acoes{display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin-top:.875rem;align-items:center}
+.acoes .link.perigo{margin-left:auto}
+.nova{display:block;margin:.25rem 0 .375rem}
+
+/* comprar */
+.obs{display:block;color:var(--suave);font-size:.75rem;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.rodape{margin-top:1.75rem;display:flex;flex-direction:column;align-items:flex-start;gap:.5rem}
+.aviso{min-height:1.25rem;margin:.25rem 0 0;font-size:.875rem;color:var(--folha)}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header class="topo">
+    <a class="voltar" href="../../">&larr; Hub</a>
+    <h1><svg viewBox="12 12 76 76" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M50 40 L30 58 H70 Z" fill="currentColor" opacity=".35"/><path d="M45 35 a5 5 0 1 1 5 5 V40 L30 58 H70 L50 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>Guarda-roupa</h1>
+  </header>
+
+  <nav class="nav" aria-label="Seções">
+    <button type="button" data-tela="pecas" aria-current="page">Peças</button>
+    <button type="button" data-tela="comprar">Comprar</button>
+  </nav>
+
+  <section id="tela"></section>
+  <input type="file" id="arquivo" accept="application/json,.json" hidden>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ═════ Configuração ═════
+  var CATEGORIAS = [
+    { id: 'cima', nome: 'Cima' },
+    { id: 'calca', nome: 'Calças' },
+    { id: 'bermuda', nome: 'Bermudas e shorts' },
+    { id: 'camada', nome: 'Camadas' },
+    { id: 'praia', nome: 'Praia' },
+    { id: 'social', nome: 'Social' },
+    { id: 'calcado', nome: 'Calçados' },
+    { id: 'acessorio', nome: 'Acessórios' }
+  ];
+  var ESTACOES = [
+    { id: 'verao', nome: 'Verão' },
+    { id: 'meia', nome: 'Meia-estação' },
+    { id: 'inverno', nome: 'Inverno' }
+  ];
+  var TODAS = ['verao', 'meia', 'inverno'];
+
+  // Cápsula padrão: [id, nome, categoria, cor, estações]
+  var PADRAO = [
+    ['camiseta-branca', 'Camiseta branca', 'cima', '#FFFFFF', TODAS],
+    ['camiseta-preta', 'Camiseta preta', 'cima', '#1A1A1A', TODAS],
+    ['camiseta-cinza', 'Camiseta cinza mescla', 'cima', '#A3A5A8', TODAS],
+    ['polo-marinho', 'Polo marinho', 'cima', '#1F2A44', TODAS],
+    ['polo-branca', 'Polo branca', 'cima', '#FFFFFF', TODAS],
+    ['manga-longa', 'Camiseta manga longa', 'cima', '#5F6266', ['meia', 'inverno']],
+    ['camisa-branca', 'Camisa branca', 'cima', '#FFFFFF', TODAS],
+    ['camisa-azul-clara', 'Camisa azul-clara', 'cima', '#A9C6E8', TODAS],
+    ['oxford-azul', 'Camisa oxford azul', 'cima', '#7FA3CF', TODAS],
+    ['camisa-xadrez', 'Camisa xadrez', 'cima', '#6B7A99', TODAS],
+    ['trico-cinza', 'Tricô fino cinza', 'cima', '#8A8D91', ['meia', 'inverno']],
+    ['trico-marinho', 'Tricô fino marinho', 'cima', '#1F2A44', ['meia', 'inverno']],
+    ['sueter-grosso', 'Suéter grosso', 'cima', '#D9CFBF', ['inverno']],
+    ['gola-alta', 'Gola alta', 'cima', '#1A1A1A', ['inverno']],
+    ['camisa-linho-mc', 'Camisa de linho manga curta', 'cima', '#FFFFFF', ['verao']],
+    ['camisa-resort', 'Camisa resort (gola cubana)', 'cima', '#D6C3A1', ['verao']],
+    ['regata', 'Regata', 'cima', '#FFFFFF', ['verao']],
+
+    ['alfaiataria-cinza', 'Calça alfaiataria cinza', 'calca', '#8A8D91', TODAS],
+    ['alfaiataria-marinho', 'Calça alfaiataria marinho', 'calca', '#1F2A44', TODAS],
+    ['chino-bege', 'Calça chino bege', 'calca', '#D6C3A1', TODAS],
+    ['chino-oliva', 'Calça chino oliva', 'calca', '#5B6340', TODAS],
+    ['jeans-escuro', 'Jeans escuro', 'calca', '#2A3550', TODAS],
+
+    ['bermuda-chino-bege', 'Bermuda chino bege', 'bermuda', '#D6C3A1', ['verao']],
+    ['short-chino-marinho', 'Short chino marinho', 'bermuda', '#1F2A44', ['verao']],
+    ['short-chino-oliva', 'Short chino oliva', 'bermuda', '#5B6340', ['verao']],
+    ['short-chino-cinza', 'Short chino cinza', 'bermuda', '#8A8D91', ['verao']],
+    ['bermuda-linho', 'Bermuda de linho off-white', 'bermuda', '#EFE8DA', ['verao']],
+
+    ['blazer-marinho', 'Blazer marinho desestruturado', 'camada', '#1F2A44', ['meia', 'inverno']],
+    ['overshirt-oliva', 'Overshirt oliva', 'camada', '#5B6340', ['meia', 'inverno']],
+    ['jaqueta-jeans', 'Jaqueta jeans', 'camada', '#4F6A8F', ['meia', 'inverno']],
+    ['moletom-cinza', 'Moletom cinza', 'camada', '#A3A5A8', ['meia', 'inverno']],
+    ['bomber-leve', 'Bomber jacket leve', 'camada', '#2A3550', ['inverno']],
+    ['puffer-leve', 'Puffer leve', 'camada', '#1F2A44', ['inverno']],
+
+    ['short-banho-marinho', 'Short de banho marinho', 'praia', '#1F2A44', ['verao']],
+    ['short-banho-estampado', 'Short de banho estampado', 'praia', '#7FA3CF', ['verao']],
+
+    ['terno-marinho', 'Terno marinho', 'social', '#1F2A44', TODAS],
+
+    ['tenis-couro', 'Tênis de couro branco', 'calcado', '#FFFFFF', TODAS],
+    ['mocassim-marrom', 'Mocassim marrom', 'calcado', '#7A4E2D', TODAS],
+    ['mocassim-preto', 'Mocassim preto', 'calcado', '#1A1A1A', TODAS],
+    ['derby-marrom', 'Derby marrom', 'calcado', '#4A2F1E', ['meia', 'inverno']],
+    ['oxford-preto', 'Sapato oxford preto', 'calcado', '#1A1A1A', TODAS],
+    ['chinelo', 'Chinelo', 'calcado', '#2A2A2A', ['verao']],
+
+    ['cinto-marrom', 'Cinto marrom', 'acessorio', '#7A4E2D', TODAS],
+    ['cinto-preto', 'Cinto preto', 'acessorio', '#1A1A1A', TODAS],
+    ['relogio', 'Relógio', 'acessorio', '#C0C2C5', TODAS],
+    ['mochila-pasta', 'Mochila ou pasta', 'acessorio', '#4A2F1E', TODAS],
+    ['oculos-sol', 'Óculos de sol', 'acessorio', '#3A3A3A', TODAS],
+    ['cachecol', 'Cachecol', 'acessorio', '#8A8D91', ['inverno']],
+    ['gravata-marinho', 'Gravata marinho', 'acessorio', '#2A3550', TODAS],
+    ['gravata-vinho', 'Gravata vinho', 'acessorio', '#6E2233', TODAS]
+  ];
+  function pecasPadrao() {
+    return PADRAO.map(function (p) {
+      return { id: p[0], nome: p[1], categoria: p[2], cor: p[3], estacoes: p[4].slice(), tenho: false, prioridade: null, obs: '' };
+    });
+  }
+
+  // ═════ Estado (só neste aparelho) ═════
+  // pecas: [{ id, nome, categoria, cor, estacoes[], tenho, prioridade (1–3 | null), obs }]
+  var CHAVE = 'guarda-roupa:v1';
+  var estado;
+  try { estado = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) {}
+  if (!estado || !Array.isArray(estado.pecas)) estado = { pecas: pecasPadrao() };
+  function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {} }
+  salvar();
+
+  // Estado de interface (não persiste)
+  var ui = { tela: 'pecas', estacao: 'todas', status: 'todas', editando: null, confirmar: null, aviso: '' };
+
+  // ═════ Utilidades ═════
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function novoId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function acharPeca(id) { for (var k = 0; k < estado.pecas.length; k++) if (estado.pecas[k].id === id) return estado.pecas[k]; return null; }
+  function nomeCat(id) { for (var k = 0; k < CATEGORIAS.length; k++) if (CATEGORIAS[k].id === id) return CATEGORIAS[k].nome; return id; }
+  function textoEstacoes(lista) {
+    if (lista.length === 3) return 'Todas as estações';
+    if (!lista.length) return 'Sem estação';
+    return ESTACOES.filter(function (e) { return lista.indexOf(e.id) > -1; }).map(function (e) { return e.nome; }).join(' · ');
+  }
+  function corValida(c) { return /^#[0-9A-Fa-f]{6}$/.test(c); }
+  function porNome(a, b) { return a.nome.localeCompare(b.nome, 'pt-BR'); }
+  function chip(acao, valor, rotulo, ativo) {
+    return '<button type="button" class="chip" data-acao="' + acao + '" data-valor="' + valor + '" aria-pressed="' + !!ativo + '">' + rotulo + '</button>';
+  }
+
+  // ═════ Navegação ═════
+  function abrirTela(nome) {
+    ui.tela = nome; ui.editando = null; ui.confirmar = null; ui.aviso = '';
+    document.querySelectorAll('.nav button').forEach(function (b) {
+      if (b.dataset.tela === nome) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    render();
+  }
+  document.querySelectorAll('.nav button').forEach(function (b) {
+    b.addEventListener('click', function () { abrirTela(b.dataset.tela); });
+  });
+
+  // ═════ Peças ═════
+  function linhaPeca(p) {
+    var prio = !p.tenho && p.prioridade ? '<span class="prio">P' + p.prioridade + '</span>' : '';
+    var html = '<li class="linha"><div class="peca">' + caixa(p) +
+      '<button type="button" class="abrir" data-acao="editar" data-id="' + p.id + '" aria-expanded="' + (ui.editando === p.id) + '">' +
+        '<span class="cor" style="background:' + esc(p.cor) + '" aria-hidden="true"></span>' +
+        '<span><span class="nome">' + esc(p.nome) + prio + '</span><span class="meta">' + textoEstacoes(p.estacoes) + '</span></span></button>' +
+      '</div>';
+    if (ui.editando === p.id) html += editor(p);
+    return html + '</li>';
+  }
+
+  function caixa(p) {
+    return '<button type="button" class="marcar" role="checkbox" data-acao="status" data-id="' + p.id + '" aria-checked="' + p.tenho + '" aria-label="Tenho: ' + esc(p.nome) + '"><span class="caixa" aria-hidden="true"></span></button>';
+  }
+
+  function editor(p) {
+    var cats = CATEGORIAS.map(function (c) { return '<option value="' + c.id + '"' + (c.id === p.categoria ? ' selected' : '') + '>' + c.nome + '</option>'; }).join('');
+    var est = ESTACOES.map(function (e) { return chip('ed-estacao', e.id, e.nome, p.estacoes.indexOf(e.id) > -1); }).join('');
+    var prio = chip('ed-prio', '', 'Nenhuma', !p.prioridade) + [1, 2, 3].map(function (n) { return chip('ed-prio', n, String(n), p.prioridade === n); }).join('');
+    return '<div class="editor" data-editor="' + p.id + '">' +
+      '<label class="rot" for="ed-nome">Nome</label><input class="campo" id="ed-nome" data-campo="nome" value="' + esc(p.nome) + '" autocomplete="off">' +
+      '<label class="rot" for="ed-cat">Categoria</label><select class="campo" id="ed-cat" data-campo="categoria">' + cats + '</select>' +
+      '<label class="rot" for="ed-hex">Cor</label><div class="cor-linha">' +
+        '<input type="color" data-campo="cor-picker" value="' + esc(p.cor) + '" aria-label="Escolher cor">' +
+        '<input class="campo" id="ed-hex" data-campo="cor" value="' + esc(p.cor) + '" maxlength="7" autocomplete="off" spellcheck="false"></div>' +
+      '<span class="rot">Estações</span><div class="chips">' + est + '</div>' +
+      '<span class="rot">Prioridade de compra (1 = primeiro)</span><div class="chips">' + prio + '</div>' +
+      '<label class="rot" for="ed-obs">Observação</label><textarea class="campo" id="ed-obs" data-campo="obs" rows="2" placeholder="Marca, tamanho, link, preço…">' + esc(p.obs) + '</textarea>' +
+      '<div class="acoes">' +
+        '<button type="button" class="botao cheio" data-acao="pronto">Pronto</button>' +
+        '<button type="button" class="link" data-acao="duplicar" data-id="' + p.id + '">Duplicar</button>' +
+        '<button type="button" class="link perigo" data-acao="excluir" data-id="' + p.id + '">' + (ui.confirmar === 'excluir:' + p.id ? 'Confirmar exclusão?' : 'Excluir') + '</button>' +
+      '</div></div>';
+  }
+
+  function passaFiltro(p) {
+    if (ui.estacao !== 'todas' && p.estacoes.indexOf(ui.estacao) < 0) return false;
+    if (ui.status === 'tenho' && !p.tenho) return false;
+    if (ui.status === 'falta' && p.tenho) return false;
+    return true;
+  }
+
+  function renderPecas() {
+    var total = estado.pecas.length;
+    var tenho = estado.pecas.filter(function (p) { return p.tenho; }).length;
+    var pct = total ? Math.round(tenho / total * 100) : 0;
+    var html = '<div class="progresso"><div class="num"><span><b>' + tenho + '</b> de ' + total + ' peças · faltam ' + (total - tenho) + '</span><b>' + pct + '%</b></div>' +
+      '<div class="barra"><i style="width:' + pct + '%"></i></div></div>';
+
+    html += '<div class="filtros"><div class="chips">' +
+      chip('f-estacao', 'todas', 'Todas', ui.estacao === 'todas') +
+      ESTACOES.map(function (e) { return chip('f-estacao', e.id, e.nome, ui.estacao === e.id); }).join('') +
+      '</div><div class="chips">' +
+      chip('f-status', 'todas', 'Todas', ui.status === 'todas') +
+      chip('f-status', 'tenho', 'Tenho', ui.status === 'tenho') +
+      chip('f-status', 'falta', 'Falta', ui.status === 'falta') +
+      '</div></div>';
+
+    var filtrando = ui.estacao !== 'todas' || ui.status !== 'todas';
+    CATEGORIAS.forEach(function (c) {
+      var daCat = estado.pecas.filter(function (p) { return p.categoria === c.id; });
+      var lista = daCat.filter(function (p) { return passaFiltro(p) || p.id === ui.editando; }).sort(porNome);
+      if (filtrando && !lista.length) return;
+      var tem = daCat.filter(function (p) { return p.tenho; }).length;
+      html += '<div class="cat"><div class="cat-topo"><h3>' + c.nome + '</h3><span class="conta">' + tem + '/' + daCat.length + '</span></div>';
+      html += lista.length ? '<ul class="itens">' + lista.map(linhaPeca).join('') + '</ul>' : '<p class="vazio">Nenhuma peça.</p>';
+      html += '<button type="button" class="link nova" data-acao="nova" data-cat="' + c.id + '">+ Nova peça</button></div>';
+    });
+
+    html += '<div class="rodape">' +
+      '<button type="button" class="link" data-acao="exportar">Exportar backup (JSON)</button>' +
+      '<button type="button" class="link" data-acao="importar">Importar backup</button>' +
+      '<button type="button" class="link perigo" data-acao="restaurar">' + (ui.confirmar === 'restaurar' ? 'Confirmar: voltar à cápsula padrão (perde suas edições)?' : 'Restaurar cápsula padrão') + '</button>' +
+      '<p class="aviso" role="status">' + esc(ui.aviso) + '</p></div>';
+    return html;
+  }
+
+  // ═════ Comprar ═════
+  function renderComprar() {
+    var faltam = estado.pecas.filter(function (p) { return !p.tenho; }).sort(function (a, b) {
+      return (a.prioridade || 9) - (b.prioridade || 9) || porNome(a, b);
+    });
+    if (!faltam.length) return '<p class="dica">Nada para comprar: você já tem todas as peças.</p>';
+    var html = '<p class="dica" style="margin-bottom:1rem">' + faltam.length + ' peças faltando, por prioridade. Marque a caixa quando comprar.</p>';
+    var grupos = [[1, 'Prioridade 1'], [2, 'Prioridade 2'], [3, 'Prioridade 3'], [null, 'Sem prioridade']];
+    grupos.forEach(function (g) {
+      var lista = faltam.filter(function (p) { return (p.prioridade || null) === g[0]; });
+      if (!lista.length) return;
+      html += '<div class="cat"><div class="cat-topo"><h3>' + g[1] + '</h3><span class="conta">' + lista.length + '</span></div><ul class="itens">' +
+        lista.map(function (p) {
+          return '<li class="linha"><div class="peca">' + caixa(p) + '<div class="abrir" style="cursor:default">' +
+            '<span class="cor" style="background:' + esc(p.cor) + '" aria-hidden="true"></span>' +
+            '<span><span class="nome">' + esc(p.nome) + '</span><span class="meta">' + nomeCat(p.categoria) + '</span>' +
+            (p.obs ? '<span class="obs">' + esc(p.obs) + '</span>' : '') + '</span></div></div></li>';
+        }).join('') + '</ul></div>';
+    });
+    return html;
+  }
+
+  function render() {
+    $('tela').innerHTML = ui.tela === 'pecas' ? renderPecas() : renderComprar();
+  }
+
+  // ═════ Edição ═════
+  // Lê os campos de texto do editor aberto para a peça (chips já gravam direto)
+  function lerEditor() {
+    var p = ui.editando && acharPeca(ui.editando);
+    var ed = p && document.querySelector('[data-editor="' + p.id + '"]');
+    if (!ed) return;
+    var nome = ed.querySelector('[data-campo=nome]').value.trim();
+    if (nome) p.nome = nome;
+    p.categoria = ed.querySelector('[data-campo=categoria]').value;
+    var cor = ed.querySelector('[data-campo=cor]').value.trim();
+    if (cor && cor[0] !== '#') cor = '#' + cor;
+    if (corValida(cor)) p.cor = cor.toUpperCase();
+    p.obs = ed.querySelector('[data-campo=obs]').value.trim();
+    salvar();
+  }
+  function fecharEditor() { lerEditor(); ui.editando = null; }
+
+  function atualizar(foco) {
+    render();
+    if (foco) { var c = document.querySelector(foco); if (c) { c.focus(); if (c.select) c.select(); } }
+  }
+
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-acao]');
+    if (!b) return;
+    var acao = b.dataset.acao, id = b.dataset.id, p = id ? acharPeca(id) : null;
+    var manterConfirmar = false, foco = null;
+    switch (acao) {
+      case 'status':
+        p.tenho = !p.tenho; salvar(); break;
+      case 'editar':
+        if (ui.editando === id) fecharEditor(); else { fecharEditor(); ui.editando = id; }
+        break;
+      case 'pronto':
+        fecharEditor(); break;
+      case 'ed-estacao':
+        lerEditor();
+        p = acharPeca(ui.editando);
+        var k = p.estacoes.indexOf(b.dataset.valor);
+        if (k > -1) p.estacoes.splice(k, 1); else p.estacoes.push(b.dataset.valor);
+        salvar(); break;
+      case 'ed-prio':
+        lerEditor();
+        p = acharPeca(ui.editando);
+        p.prioridade = b.dataset.valor ? Number(b.dataset.valor) : null;
+        salvar(); break;
+      case 'nova':
+        fecharEditor();
+        var nova = { id: novoId(), nome: 'Nova peça', categoria: b.dataset.cat, cor: '#8A8D91', estacoes: TODAS.slice(), tenho: false, prioridade: null, obs: '' };
+        estado.pecas.push(nova); salvar();
+        ui.editando = nova.id; foco = '[data-editor="' + nova.id + '"] [data-campo=nome]';
+        break;
+      case 'duplicar':
+        lerEditor();
+        var copia = JSON.parse(JSON.stringify(p));
+        copia.id = novoId(); copia.nome = p.nome + ' (cópia)'; copia.tenho = false;
+        estado.pecas.push(copia); salvar();
+        ui.editando = copia.id; foco = '[data-editor="' + copia.id + '"] [data-campo=nome]';
+        break;
+      case 'excluir':
+        if (ui.confirmar !== 'excluir:' + id) { ui.confirmar = 'excluir:' + id; manterConfirmar = true; break; }
+        estado.pecas = estado.pecas.filter(function (x) { return x.id !== id; });
+        ui.editando = null; salvar(); break;
+      case 'f-estacao':
+        fecharEditor(); ui.estacao = b.dataset.valor; break;
+      case 'f-status':
+        fecharEditor(); ui.status = b.dataset.valor; break;
+      case 'exportar':
+        fecharEditor(); exportar(); break;
+      case 'importar':
+        fecharEditor(); $('arquivo').value = ''; $('arquivo').click(); return;
+      case 'restaurar':
+        if (ui.confirmar !== 'restaurar') { ui.confirmar = 'restaurar'; manterConfirmar = true; break; }
+        estado = { pecas: pecasPadrao() }; ui.editando = null; salvar();
+        ui.aviso = 'Cápsula padrão restaurada.'; break;
+      default: return;
+    }
+    if (!manterConfirmar) ui.confirmar = null;
+    if (acao !== 'exportar' && acao !== 'restaurar') ui.aviso = '';
+    atualizar(foco);
+  });
+
+  // Cor: o seletor e o campo hex ficam sincronizados
+  document.addEventListener('input', function (ev) {
+    var ed = ev.target.closest('[data-editor]');
+    if (!ed) return;
+    var campo = ev.target.dataset.campo;
+    if (campo === 'cor-picker') {
+      ed.querySelector('[data-campo=cor]').value = ev.target.value.toUpperCase();
+      lerEditor(); atualizarBolinha(ed);
+    } else if (campo === 'cor') {
+      var v = ev.target.value.trim(); if (v && v[0] !== '#') v = '#' + v;
+      if (corValida(v)) { ed.querySelector('[data-campo=cor-picker]').value = v.toLowerCase(); lerEditor(); atualizarBolinha(ed); }
+    }
+  });
+  function atualizarBolinha(ed) {
+    var p = acharPeca(ed.dataset.editor);
+    var bol = ed.parentNode.querySelector('.abrir .cor');
+    if (p && bol) bol.style.background = p.cor;
+  }
+  // Salva nome/observação ao sair do campo (sem precisar tocar em Pronto)
+  document.addEventListener('change', function (ev) {
+    if (ev.target.closest('[data-editor]')) lerEditor();
+    if (ev.target.dataset.campo === 'categoria') atualizar();
+  });
+  // Enter no nome = Pronto
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' || !ev.target.matches('[data-editor] [data-campo=nome]')) return;
+    ev.preventDefault(); fecharEditor(); atualizar();
+  });
+
+  // ═════ Backup ═════
+  function exportar() {
+    var dados = JSON.stringify({ app: 'guarda-roupa', versao: 1, exportadoEm: new Date().toISOString(), pecas: estado.pecas }, null, 2);
+    var url = URL.createObjectURL(new Blob([dados], { type: 'application/json' }));
+    var a = document.createElement('a');
+    a.href = url; a.download = 'guarda-roupa-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    ui.aviso = 'Backup exportado.';
+  }
+  function pecaValida(p) {
+    return p && typeof p.id === 'string' && typeof p.nome === 'string' && nomeCat(p.categoria) !== p.categoria && Array.isArray(p.estacoes);
+  }
+  $('arquivo').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var leitor = new FileReader();
+    leitor.onload = function () {
+      try {
+        var dados = JSON.parse(leitor.result);
+        var pecas = Array.isArray(dados) ? dados : dados.pecas;
+        if (!Array.isArray(pecas) || !pecas.every(pecaValida)) throw new Error();
+        estado = { pecas: pecas.map(function (p) {
+          return { id: p.id, nome: p.nome, categoria: p.categoria, cor: corValida(p.cor) ? p.cor : '#8A8D91',
+            estacoes: p.estacoes.filter(function (e) { return TODAS.indexOf(e) > -1; }),
+            tenho: !!p.tenho, prioridade: [1, 2, 3].indexOf(p.prioridade) > -1 ? p.prioridade : null, obs: p.obs ? String(p.obs) : '' };
+        }) };
+        salvar(); ui.editando = null;
+        ui.aviso = 'Backup importado: ' + estado.pecas.length + ' peças.';
+      } catch (e) {
+        ui.aviso = 'Arquivo inválido: não é um backup do Guarda-roupa.';
+      }
+      render();
+    };
+    leitor.readAsText(f);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
