@@ -70,6 +70,8 @@ textarea.campo{resize:vertical;min-height:3.5rem}
 .nova{display:block;margin:.25rem 0 .375rem}
 
 /* comprar */
+.abrir-link{flex:none;display:grid;place-items:center;width:2.25rem;height:2.25rem;margin-right:-.5rem;border-radius:.5rem;color:var(--suave);text-decoration:none;font-size:1rem}
+.abrir-link:hover{color:var(--tinta);background:var(--folha-clara)}
 .obs{display:block;color:var(--suave);font-size:.75rem;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
 
 .rodape{margin-top:1.75rem;display:flex;flex-direction:column;align-items:flex-start;gap:.5rem}
@@ -187,12 +189,12 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   ];
   function pecasPadrao() {
     return PADRAO.map(function (p) {
-      return { id: p[0], nome: p[1], categoria: p[2], cor: p[3], estacoes: p[4].slice(), tenho: false, obs: '' };
+      return { id: p[0], nome: p[1], categoria: p[2], cor: p[3], estacoes: p[4].slice(), tenho: false, obs: '', link: '' };
     });
   }
 
   // ═════ Estado (só neste aparelho) ═════
-  // pecas: [{ id, nome, categoria, cor (da paleta), estacoes[], tenho, obs }]
+  // pecas: [{ id, nome, categoria, cor (da paleta), estacoes[], tenho, obs, link }]
   var CHAVE = 'guarda-roupa:v1';
   var estado;
   try { estado = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) {}
@@ -239,11 +241,16 @@ textarea.campo{resize:vertical;min-height:3.5rem}
       '<button type="button" class="abrir" data-acao="editar" data-id="' + p.id + '" aria-expanded="' + (ui.editando === p.id) + '">' +
         '<span class="cor" style="background:' + esc(p.cor) + '" aria-hidden="true"></span>' +
         '<span><span class="nome">' + esc(p.nome) + '</span><span class="meta">' + textoEstacoes(p.estacoes) + '</span></span></button>' +
-      '</div>';
+      botaoLink(p) + '</div>';
     if (ui.editando === p.id) html += editor(p);
     return html + '</li>';
   }
 
+  function linkValido(u) { return /^https?:\/\/\S+$/i.test(u || ''); }
+  function botaoLink(p) {
+    if (!linkValido(p.link)) return '';
+    return '<a class="abrir-link" href="' + esc(p.link) + '" target="_blank" rel="noopener noreferrer" aria-label="Abrir link: ' + esc(p.nome) + '" title="Abrir link">&#8599;</a>';
+  }
   function caixa(p) {
     return '<button type="button" class="marcar" role="checkbox" data-acao="status" data-id="' + p.id + '" aria-checked="' + p.tenho + '" aria-label="Tenho: ' + esc(p.nome) + '"><span class="caixa" aria-hidden="true"></span></button>';
   }
@@ -259,7 +266,8 @@ textarea.campo{resize:vertical;min-height:3.5rem}
       '<label class="rot" for="ed-cat">Categoria</label><select class="campo" id="ed-cat" data-campo="categoria">' + cats + '</select>' +
       '<span class="rot">Cor</span><div class="paleta">' + paleta + '</div><p class="cor-nome">' + (nomeCor(p.cor) || 'Fora da paleta: escolha uma cor') + '</p>' +
       '<span class="rot">Estações</span><div class="chips">' + est + '</div>' +
-      '<label class="rot" for="ed-obs">Observação</label><textarea class="campo" id="ed-obs" data-campo="obs" rows="2" placeholder="Marca, tamanho, link, preço…">' + esc(p.obs) + '</textarea>' +
+      '<label class="rot" for="ed-obs">Observação</label><textarea class="campo" id="ed-obs" data-campo="obs" rows="2" placeholder="Marca, tamanho, preço…">' + esc(p.obs) + '</textarea>' +
+      '<label class="rot" for="ed-link">Link</label><input class="campo" id="ed-link" data-campo="link" type="url" inputmode="url" value="' + esc(p.link) + '" placeholder="https://…" autocomplete="off" autocapitalize="off" spellcheck="false">' +
       '<div class="acoes">' +
         '<button type="button" class="botao cheio" data-acao="pronto">Pronto</button>' +
         '<button type="button" class="link" data-acao="duplicar" data-id="' + p.id + '">Duplicar</button>' +
@@ -322,7 +330,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
           return '<li class="linha"><div class="peca">' + caixa(p) + '<div class="abrir" style="cursor:default">' +
             '<span class="cor" style="background:' + esc(p.cor) + '" aria-hidden="true"></span>' +
             '<span><span class="nome">' + esc(p.nome) + '</span><span class="meta">' + textoEstacoes(p.estacoes) + '</span>' +
-            (p.obs ? '<span class="obs">' + esc(p.obs) + '</span>' : '') + '</span></div></div></li>';
+            (p.obs ? '<span class="obs">' + esc(p.obs) + '</span>' : '') + '</span></div>' + botaoLink(p) + '</div></li>';
         }).join('') + '</ul></div>';
     });
     return html;
@@ -342,6 +350,9 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     if (nome) p.nome = nome;
     p.categoria = ed.querySelector('[data-campo=categoria]').value;
     p.obs = ed.querySelector('[data-campo=obs]').value.trim();
+    var link = ed.querySelector('[data-campo=link]').value.trim();
+    if (link && !/^[a-z]+:/i.test(link)) link = 'https://' + link;
+    p.link = linkValido(link) ? link : '';
     salvar();
   }
   function fecharEditor() { lerEditor(); ui.editando = null; }
@@ -376,7 +387,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
         salvar(); break;
       case 'nova':
         fecharEditor();
-        var nova = { id: novoId(), nome: 'Nova peça', categoria: b.dataset.cat, cor: '#8A8D91', estacoes: TODAS.slice(), tenho: false, obs: '' };
+        var nova = { id: novoId(), nome: 'Nova peça', categoria: b.dataset.cat, cor: '#8A8D91', estacoes: TODAS.slice(), tenho: false, obs: '', link: '' };
         estado.pecas.push(nova); salvar();
         ui.editando = nova.id; foco = '[data-editor="' + nova.id + '"] [data-campo=nome]';
         break;
@@ -410,7 +421,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     atualizar(foco);
   });
 
-  // Salva nome/observação ao sair do campo (sem precisar tocar em Pronto)
+  // Salva nome/observação/link ao sair do campo (sem precisar tocar em Pronto)
   document.addEventListener('change', function (ev) {
     if (ev.target.closest('[data-editor]')) lerEditor();
     if (ev.target.dataset.campo === 'categoria') atualizar();
@@ -446,7 +457,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
         estado = { pecas: pecas.map(function (p) {
           return { id: p.id, nome: p.nome, categoria: p.categoria, cor: corValida(p.cor) ? p.cor : '#8A8D91',
             estacoes: p.estacoes.filter(function (e) { return TODAS.indexOf(e) > -1; }),
-            tenho: !!p.tenho, obs: p.obs ? String(p.obs) : '' };
+            tenho: !!p.tenho, obs: p.obs ? String(p.obs) : '', link: linkValido(p.link) ? p.link : '' };
         }) };
         salvar(); ui.editando = null;
         ui.aviso = 'Backup importado: ' + estado.pecas.length + ' peças.';
