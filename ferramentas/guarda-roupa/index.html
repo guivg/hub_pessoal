@@ -46,9 +46,10 @@ h3{font:600 .8125rem/1.3 var(--fonte);color:var(--suave);margin:0}
 .linha:last-child{border-bottom:0}
 .peca{display:flex;align-items:center;gap:.625rem}
 .peca .abrir{flex:1;min-width:0;display:flex;align-items:center;gap:.625rem;border:0;background:none;text-align:left;padding:.5rem 0;min-height:2.75rem}
-.cor{flex:none;width:1.125rem;height:1.125rem;border-radius:50%;border:1px solid var(--linha);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.cor{flex:none;width:1.625rem;height:1.625rem;border-radius:.4375rem;border:1px solid color-mix(in srgb,var(--tinta) 30%,transparent);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .nome{display:block}
 .meta{display:block;color:var(--suave);font-size:.75rem;line-height:1.35}
+.tom{color:var(--tinta);font-weight:500}
 .marcar{flex:none;border:0;background:none;padding:.625rem .25rem .625rem 0;margin-right:-.25rem;display:grid;place-items:center}
 .caixa{width:1.25rem;height:1.25rem;border:1.5px solid var(--suave);border-radius:.3125rem;display:grid;place-items:center}
 .marcar[aria-checked="true"] .caixa{background:var(--folha);border-color:var(--folha)}
@@ -64,7 +65,8 @@ textarea.campo{resize:vertical;min-height:3.5rem}
 .paleta{display:flex;flex-wrap:wrap;gap:.5rem}
 .amostra{width:2rem;height:2rem;border-radius:50%;border:1px solid var(--linha);padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
 .amostra[aria-pressed="true"]{outline:2px solid var(--folha);outline-offset:2px}
-.cor-nome{color:var(--suave);font-size:.75rem;margin:.375rem 0 0}
+.cor-nome{display:flex;align-items:center;gap:.5rem;color:var(--tinta);font-size:.8125rem;font-weight:500;margin:.5rem 0 0}
+.cor-nome .cor{width:2rem;height:2rem}
 .acoes{display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin-top:.875rem;align-items:center}
 .acoes .link.perigo{margin-left:auto}
 .nova{display:block;margin:.25rem 0 .375rem}
@@ -103,7 +105,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     { id: 'cima', nome: 'Cima' },
     { id: 'calca', nome: 'Calças' },
     { id: 'bermuda', nome: 'Bermudas e shorts' },
-    { id: 'camada', nome: 'Camadas' },
+    { id: 'camada', nome: 'Camadas e casacos' },
     { id: 'praia', nome: 'Praia' },
     { id: 'social', nome: 'Social' },
     { id: 'calcado', nome: 'Calçados' },
@@ -122,12 +124,41 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     ['#C0C2C5', 'Prata'], ['#A3A5A8', 'Cinza mescla'], ['#8A8D91', 'Cinza'], ['#5F6266', 'Grafite'],
     ['#3A3A3A', 'Chumbo'], ['#2A2A2A', 'Quase preto'], ['#1A1A1A', 'Preto'],
     ['#A9C6E8', 'Azul-claro'], ['#7FA3CF', 'Azul oxford'], ['#6B7A99', 'Azul acinzentado'], ['#4F6A8F', 'Jeans'],
-    ['#2A3550', 'Azul escuro'], ['#1F2A44', 'Marinho'],
-    ['#5B6340', 'Oliva'], ['#7A4E2D', 'Marrom'], ['#4A2F1E', 'Marrom escuro'], ['#6E2233', 'Vinho']
+    ['#3E5F96', 'Azul'], ['#2A3550', 'Azul escuro'], ['#1F2A44', 'Marinho'],
+    ['#5B6340', 'Oliva'], ['#4B5A2E', 'Verde musgo'], ['#2F4A3A', 'Verde'],
+    ['#A89A72', 'Caqui'], ['#B7832F', 'Ocre'],
+    ['#7A4E2D', 'Marrom'], ['#4A2F1E', 'Marrom escuro'], ['#6E2233', 'Vinho']
   ];
   function nomeCor(hex) { for (var k = 0; k < CORES.length; k++) if (CORES[k][0] === hex) return CORES[k][1]; return ''; }
 
-  // Cápsula padrão: [id, nome, categoria, cor, estações, versão em que entrou (vazio = 1)]
+  // Padronagem do tecido. Fora "liso", usa uma segunda cor (cor2).
+  var ESTAMPAS = [
+    { id: 'liso', nome: 'Liso' },
+    { id: 'xadrez', nome: 'Xadrez' },
+    { id: 'listrado', nome: 'Listrado' },
+    { id: 'estampado', nome: 'Estampado' }
+  ];
+  function nomeEstampa(id) { for (var k = 0; k < ESTAMPAS.length; k++) if (ESTAMPAS[k].id === id) return ESTAMPAS[k].nome; return 'Liso'; }
+  function temCor2(p) { return p.estampa && p.estampa !== 'liso'; }
+  // Fundo CSS da amostra: desenha o padrão com as duas cores
+  function fundoCor(p) {
+    var a = corValida(p.cor) ? p.cor : '#8A8D91';
+    if (!temCor2(p)) return 'background:' + a;
+    var b = corValida(p.cor2) ? p.cor2 : '#1A1A1A';
+    if (p.estampa === 'xadrez') return 'background:repeating-linear-gradient(0deg,' + b + 'B3 0 4px,transparent 4px 8px),repeating-linear-gradient(90deg,' + b + 'B3 0 4px,' + a + ' 4px 8px)';
+    if (p.estampa === 'listrado') return 'background:repeating-linear-gradient(90deg,' + a + ' 0 4px,' + b + ' 4px 7px)';
+    return 'background:radial-gradient(circle,' + b + ' 30%,transparent 33%) 0 0/7px 7px,' + a;
+  }
+  // Texto da cor: "Branco" ou "Xadrez branco e preto"
+  function textoCor(p) {
+    var a = nomeCor(p.cor) || 'Cor fora da paleta';
+    if (!temCor2(p)) return a;
+    var b = nomeCor(p.cor2) || 'outra cor';
+    return nomeEstampa(p.estampa) + ' ' + a.toLowerCase() + ' e ' + b.toLowerCase();
+  }
+  function amostra(p) { return '<span class="cor" style="' + fundoCor(p) + '" aria-hidden="true"></span>'; }
+
+  // Cápsula padrão: [id, nome, categoria, cor, estações, versão em que entrou (vazio = 1), extras { tenho, estampa, cor2 }]
   var PADRAO = [
     ['camiseta-branca', 'Camiseta branca', 'cima', '#FFFFFF', TODAS],
     ['camiseta-preta', 'Camiseta preta', 'cima', '#1A1A1A', TODAS],
@@ -135,15 +166,12 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     ['polo-marinho', 'Polo marinho', 'cima', '#1F2A44', TODAS],
     ['polo-branca', 'Polo branca', 'cima', '#FFFFFF', TODAS],
     ['manga-longa', 'Camiseta manga longa', 'cima', '#5F6266', ['meia', 'inverno']],
-    ['camisa-branca', 'Camisa branca', 'cima', '#FFFFFF', TODAS],
+    ['camisa-branca', 'Camisa branca', 'cima', '#FFFFFF', TODAS, 1, { tenho: true }],
     ['camisa-azul-clara', 'Camisa azul-clara', 'cima', '#A9C6E8', TODAS],
-    ['oxford-azul', 'Camisa oxford azul', 'cima', '#7FA3CF', TODAS],
-    ['camisa-xadrez', 'Camisa xadrez', 'cima', '#6B7A99', TODAS],
     ['trico-cinza', 'Tricô fino cinza', 'cima', '#8A8D91', ['meia', 'inverno']],
     ['trico-marinho', 'Tricô fino marinho', 'cima', '#1F2A44', ['meia', 'inverno']],
     ['sueter-grosso', 'Suéter grosso', 'cima', '#D9CFBF', ['inverno']],
     ['gola-alta', 'Gola alta', 'cima', '#1A1A1A', ['inverno']],
-    ['camisa-linho-mc', 'Camisa de linho manga curta', 'cima', '#FFFFFF', ['verao']],
     ['camisa-resort', 'Camisa resort (gola cubana)', 'cima', '#D6C3A1', ['verao']],
     ['regata', 'Regata', 'cima', '#FFFFFF', ['verao']],
 
@@ -164,7 +192,6 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     ['jaqueta-jeans', 'Jaqueta jeans', 'camada', '#4F6A8F', ['meia', 'inverno']],
     ['moletom-cinza', 'Moletom cinza', 'camada', '#A3A5A8', ['meia', 'inverno']],
     ['bomber-leve', 'Bomber jacket leve', 'camada', '#2A3550', ['inverno']],
-    ['puffer-leve', 'Puffer leve', 'camada', '#1F2A44', ['inverno']],
 
     ['short-banho-marinho', 'Short de banho marinho', 'praia', '#1F2A44', ['verao']],
     ['short-banho-estampado', 'Short de banho estampado', 'praia', '#7FA3CF', ['verao']],
@@ -190,8 +217,6 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     // Acrescentadas na v2 (entram também em guarda-roupas já salvos)
     ['camisa-henley', 'Camisa henley', 'cima', '#D9CFBF', TODAS, 2],
     ['camiseta-marinho', 'Camiseta marinho', 'cima', '#1F2A44', TODAS, 2],
-    ['camisa-jeans', 'Camisa jeans', 'cima', '#4F6A8F', ['meia', 'inverno'], 2],
-    ['camisa-linho-ml', 'Camisa de linho manga longa', 'cima', '#EFE8DA', ['verao', 'meia'], 2],
     ['polo-trico', 'Polo de tricô', 'cima', '#1F2A44', ['meia', 'inverno'], 2],
     ['jeans-claro', 'Jeans claro', 'calca', '#7FA3CF', TODAS, 2],
     ['calca-linho', 'Calça de linho off-white', 'calca', '#EFE8DA', ['verao', 'meia'], 2],
@@ -211,30 +236,58 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     ['desert-boot', 'Desert boot', 'calcado', '#D6C3A1', ['meia', 'inverno'], 2],
     ['bota-chelsea', 'Bota chelsea marrom', 'calcado', '#4A2F1E', ['meia', 'inverno'], 2],
     ['bone-marinho', 'Boné marinho', 'acessorio', '#1F2A44', TODAS, 2],
-    ['gorro-cinza', 'Gorro cinza', 'acessorio', '#5F6266', ['inverno'], 2]
+    ['gorro-cinza', 'Gorro cinza', 'acessorio', '#5F6266', ['inverno'], 2],
+
+    // v3: peças que você já tem
+    ['linho-marinho', 'Camisa de linho marinho', 'cima', '#1F2A44', ['verao', 'meia'], 3, { tenho: true }],
+    ['linho-branca', 'Camisa de linho branca', 'cima', '#FFFFFF', ['verao', 'meia'], 3, { tenho: true }],
+    ['linho-musgo', 'Camisa de linho verde musgo', 'cima', '#4B5A2E', ['verao', 'meia'], 3, { tenho: true }],
+    ['linho-ocre', 'Camisa de linho ocre', 'cima', '#B7832F', ['verao', 'meia'], 3, { tenho: true }],
+    ['xadrez-branco-preto', 'Camisa xadrez branca e preta', 'cima', '#FFFFFF', TODAS, 3, { tenho: true, estampa: 'xadrez', cor2: '#1A1A1A' }],
+    ['xadrez-branco-azul', 'Camisa xadrez branca e azul', 'cima', '#FFFFFF', TODAS, 3, { tenho: true, estampa: 'xadrez', cor2: '#3E5F96' }],
+    ['casaco-pesado-verde', 'Casaco de frio pesado verde', 'camada', '#2F4A3A', ['inverno'], 3, { tenho: true }],
+    ['casaco-medio-caqui', 'Casaco de frio médio caqui', 'camada', '#A89A72', ['meia', 'inverno'], 3, { tenho: true }],
+    ['puffer-com-capuz', 'Puffer térmico com capuz', 'camada', '#1A1A1A', ['inverno'], 3, { tenho: true }],
+    ['puffer-sem-capuz', 'Puffer térmico sem capuz', 'camada', '#1F2A44', ['inverno'], 3, { tenho: true }],
+    ['casaco-neve', 'Casaco para neve cinza', 'camada', '#8A8D91', ['inverno'], 3, { tenho: true }]
   ];
+  // Peças do padrão antigo que saíram na v3 (são removidas uma vez de guarda-roupas já salvos)
+  var REMOVIDAS_V3 = ['oxford-azul', 'camisa-jeans', 'camisa-xadrez', 'camisa-linho-mc', 'camisa-linho-ml', 'puffer-leve'];
+  var VERSAO = 3;
   function pecaPadrao(p) {
-    return { id: p[0], nome: p[1], categoria: p[2], cor: p[3], estacoes: p[4].slice(), tenho: false, obs: '', link: '' };
+    var x = p[6] || {};
+    return { id: p[0], nome: p[1], categoria: p[2], cor: p[3], estampa: x.estampa || 'liso', cor2: x.cor2 || '',
+      estacoes: p[4].slice(), tenho: !!x.tenho, obs: '', link: '' };
   }
   function pecasPadrao() { return PADRAO.map(pecaPadrao); }
   function idsPadrao() { return PADRAO.map(function (p) { return p[0]; }); }
-  function novoEstado() { return { pecas: pecasPadrao(), semente: idsPadrao() }; }
+  function novoEstado() { return { pecas: pecasPadrao(), semente: idsPadrao(), versao: VERSAO }; }
 
   // ═════ Estado (só neste aparelho) ═════
-  // pecas: [{ id, nome, categoria, cor (da paleta), estacoes[], tenho, obs, link }]
+  // pecas: [{ id, nome, categoria, cor (da paleta), estampa, cor2, estacoes[], tenho, obs, link }]
   var CHAVE = 'guarda-roupa:v1';
   var estado;
   try { estado = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) {}
   if (!estado || !Array.isArray(estado.pecas)) estado = novoEstado();
   // semente: ids da cápsula padrão já oferecidos. Peças novas do padrão entram uma vez só;
   // as que você excluiu não voltam.
-  if (!Array.isArray(estado.semente)) estado.semente = PADRAO.filter(function (p) { return !p[5]; }).map(function (p) { return p[0]; });
+  if (!Array.isArray(estado.semente)) estado.semente = PADRAO.filter(function (p) { return (p[5] || 1) === 1; }).map(function (p) { return p[0]; });
   PADRAO.forEach(function (p) {
     if (estado.semente.indexOf(p[0]) > -1) return;
     estado.semente.push(p[0]);
     if (!acharPeca(p[0])) estado.pecas.push(pecaPadrao(p));
   });
-  estado.pecas.forEach(function (p) { delete p.prioridade; });
+  if ((estado.versao || 1) < 3) {
+    estado.pecas = estado.pecas.filter(function (p) { return REMOVIDAS_V3.indexOf(p.id) < 0; });
+    var branca = acharPeca('camisa-branca');
+    if (branca) branca.tenho = true;
+  }
+  estado.versao = VERSAO;
+  estado.pecas.forEach(function (p) {
+    delete p.prioridade;
+    if (!p.estampa) p.estampa = 'liso';
+    if (p.cor2 == null) p.cor2 = '';
+  });
   function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {} }
   salvar();
 
@@ -274,11 +327,15 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   function linhaPeca(p) {
     var html = '<li class="linha"><div class="peca">' + caixa(p) +
       '<button type="button" class="abrir" data-acao="editar" data-id="' + p.id + '" aria-expanded="' + (ui.editando === p.id) + '">' +
-        '<span class="cor" style="background:' + esc(p.cor) + '" aria-hidden="true"></span>' +
-        '<span><span class="nome">' + esc(p.nome) + '</span><span class="meta">' + textoEstacoes(p.estacoes) + '</span></span></button>' +
+        amostra(p) +
+        '<span><span class="nome">' + esc(p.nome) + '</span>' + meta(p) + '</span></button>' +
       botaoLink(p) + '</div>';
     if (ui.editando === p.id) html += editor(p);
     return html + '</li>';
+  }
+
+  function meta(p) {
+    return '<span class="meta"><span class="tom">' + esc(textoCor(p)) + '</span> · ' + textoEstacoes(p.estacoes) + '</span>';
   }
 
   function linkValido(u) { return /^https?:\/\/\S+$/i.test(u || ''); }
@@ -293,13 +350,19 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   function editor(p) {
     var cats = CATEGORIAS.map(function (c) { return '<option value="' + c.id + '"' + (c.id === p.categoria ? ' selected' : '') + '>' + c.nome + '</option>'; }).join('');
     var est = ESTACOES.map(function (e) { return chip('ed-estacao', e.id, e.nome, p.estacoes.indexOf(e.id) > -1); }).join('');
-    var paleta = CORES.map(function (c) {
-      return '<button type="button" class="amostra" data-acao="ed-cor" data-valor="' + c[0] + '" style="background:' + c[0] + '" aria-pressed="' + (p.cor === c[0]) + '" aria-label="' + c[1] + '" title="' + c[1] + '"></button>';
-    }).join('');
+    function paleta(acao, atual) {
+      return '<div class="paleta">' + CORES.map(function (c) {
+        return '<button type="button" class="amostra" data-acao="' + acao + '" data-valor="' + c[0] + '" style="background:' + c[0] + '" aria-pressed="' + (atual === c[0]) + '" aria-label="' + c[1] + '" title="' + c[1] + '"></button>';
+      }).join('') + '</div>';
+    }
+    var estampas = ESTAMPAS.map(function (e) { return chip('ed-estampa', e.id, e.nome, (p.estampa || 'liso') === e.id); }).join('');
     return '<div class="editor" data-editor="' + p.id + '">' +
       '<label class="rot" for="ed-nome">Nome</label><input class="campo" id="ed-nome" data-campo="nome" value="' + esc(p.nome) + '" autocomplete="off">' +
       '<label class="rot" for="ed-cat">Categoria</label><select class="campo" id="ed-cat" data-campo="categoria">' + cats + '</select>' +
-      '<span class="rot">Cor</span><div class="paleta">' + paleta + '</div><p class="cor-nome">' + (nomeCor(p.cor) || 'Fora da paleta: escolha uma cor') + '</p>' +
+      '<span class="rot">Padrão</span><div class="chips">' + estampas + '</div>' +
+      '<span class="rot">' + (temCor2(p) ? 'Cor principal (fundo)' : 'Cor') + '</span>' + paleta('ed-cor', p.cor) +
+      (temCor2(p) ? '<span class="rot">Segunda cor (' + nomeEstampa(p.estampa).toLowerCase() + ')</span>' + paleta('ed-cor2', p.cor2) : '') +
+      '<p class="cor-nome">' + amostra(p) + esc(textoCor(p)) + '</p>' +
       '<span class="rot">Estações</span><div class="chips">' + est + '</div>' +
       '<label class="rot" for="ed-obs">Observação</label><textarea class="campo" id="ed-obs" data-campo="obs" rows="2" placeholder="Marca, tamanho, preço…">' + esc(p.obs) + '</textarea>' +
       '<label class="rot" for="ed-link">Link</label><input class="campo" id="ed-link" data-campo="link" type="url" inputmode="url" value="' + esc(p.link) + '" placeholder="https://…" autocomplete="off" autocapitalize="off" spellcheck="false">' +
@@ -363,8 +426,8 @@ textarea.campo{resize:vertical;min-height:3.5rem}
       html += '<div class="cat"><div class="cat-topo"><h3>' + c.nome + '</h3><span class="conta">' + lista.length + '</span></div><ul class="itens">' +
         lista.map(function (p) {
           return '<li class="linha"><div class="peca">' + caixa(p) + '<div class="abrir" style="cursor:default">' +
-            '<span class="cor" style="background:' + esc(p.cor) + '" aria-hidden="true"></span>' +
-            '<span><span class="nome">' + esc(p.nome) + '</span><span class="meta">' + textoEstacoes(p.estacoes) + '</span>' +
+            amostra(p) +
+            '<span><span class="nome">' + esc(p.nome) + '</span>' + meta(p) +
             (p.obs ? '<span class="obs">' + esc(p.obs) + '</span>' : '') + '</span></div>' + botaoLink(p) + '</div></li>';
         }).join('') + '</ul></div>';
     });
@@ -417,12 +480,19 @@ textarea.campo{resize:vertical;min-height:3.5rem}
         if (k > -1) p.estacoes.splice(k, 1); else p.estacoes.push(b.dataset.valor);
         salvar(); break;
       case 'ed-cor':
+      case 'ed-cor2':
         lerEditor();
-        acharPeca(ui.editando).cor = b.dataset.valor;
+        acharPeca(ui.editando)[acao === 'ed-cor' ? 'cor' : 'cor2'] = b.dataset.valor;
+        salvar(); break;
+      case 'ed-estampa':
+        lerEditor();
+        p = acharPeca(ui.editando);
+        p.estampa = b.dataset.valor;
+        if (temCor2(p) && !corValida(p.cor2)) p.cor2 = p.cor === '#1A1A1A' ? '#FFFFFF' : '#1A1A1A';
         salvar(); break;
       case 'nova':
         fecharEditor();
-        var nova = { id: novoId(), nome: 'Nova peça', categoria: b.dataset.cat, cor: '#8A8D91', estacoes: TODAS.slice(), tenho: false, obs: '', link: '' };
+        var nova = { id: novoId(), nome: 'Nova peça', categoria: b.dataset.cat, cor: '#8A8D91', estampa: 'liso', cor2: '', estacoes: TODAS.slice(), tenho: false, obs: '', link: '' };
         estado.pecas.push(nova); salvar();
         ui.editando = nova.id; foco = '[data-editor="' + nova.id + '"] [data-campo=nome]';
         break;
@@ -489,8 +559,10 @@ textarea.campo{resize:vertical;min-height:3.5rem}
         var dados = JSON.parse(leitor.result);
         var pecas = Array.isArray(dados) ? dados : dados.pecas;
         if (!Array.isArray(pecas) || !pecas.every(pecaValida)) throw new Error();
-        estado = { semente: idsPadrao(), pecas: pecas.map(function (p) {
+        estado = { semente: idsPadrao(), versao: VERSAO, pecas: pecas.map(function (p) {
+          var estampa = nomeEstampa(p.estampa) !== 'Liso' ? p.estampa : 'liso';
           return { id: p.id, nome: p.nome, categoria: p.categoria, cor: corValida(p.cor) ? p.cor : '#8A8D91',
+            estampa: estampa, cor2: estampa !== 'liso' && corValida(p.cor2) ? p.cor2 : '',
             estacoes: p.estacoes.filter(function (e) { return TODAS.indexOf(e) > -1; }),
             tenho: !!p.tenho, obs: p.obs ? String(p.obs) : '', link: linkValido(p.link) ? p.link : '' };
         }) };
