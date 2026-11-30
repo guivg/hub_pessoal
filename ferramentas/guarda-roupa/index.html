@@ -248,12 +248,14 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     ['casaco-pesado-verde', 'Casaco de frio pesado verde', 'camada', '#2F4A3A', ['inverno'], 3, { tenho: true }],
     ['casaco-medio-caqui', 'Casaco de frio médio caqui', 'camada', '#A89A72', ['meia', 'inverno'], 3, { tenho: true }],
     ['puffer-com-capuz', 'Puffer térmico com capuz', 'camada', '#1A1A1A', ['inverno'], 3, { tenho: true }],
-    ['puffer-sem-capuz', 'Puffer térmico sem capuz', 'camada', '#1F2A44', ['inverno'], 3, { tenho: true }],
-    ['casaco-neve', 'Casaco para neve cinza', 'camada', '#8A8D91', ['inverno'], 3, { tenho: true }]
+    ['puffer-sem-capuz', 'Puffer térmico sem capuz', 'camada', '#1A1A1A', ['inverno'], 3, { tenho: true }],
+    ['casaco-neve', 'Casaco para neve cinza', 'camada', '#8A8D91', ['inverno'], 3, { tenho: true }],
+    ['puffer-leve-preto', 'Puffer leve preto', 'camada', '#1A1A1A', ['meia', 'inverno'], 4, { tenho: true }],
+    ['puffer-leve-azul', 'Puffer leve azul', 'camada', '#3E5F96', ['meia', 'inverno'], 4, { tenho: true }]
   ];
   // Peças do padrão antigo que saíram na v3 (são removidas uma vez de guarda-roupas já salvos)
   var REMOVIDAS_V3 = ['oxford-azul', 'camisa-jeans', 'camisa-xadrez', 'camisa-linho-mc', 'camisa-linho-ml', 'puffer-leve'];
-  var VERSAO = 3;
+  var VERSAO = 4;
   function pecaPadrao(p) {
     var x = p[6] || {};
     return { id: p[0], nome: p[1], categoria: p[2], cor: p[3], estampa: x.estampa || 'liso', cor2: x.cor2 || '',
@@ -281,6 +283,10 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     estado.pecas = estado.pecas.filter(function (p) { return REMOVIDAS_V3.indexOf(p.id) < 0; });
     var branca = acharPeca('camisa-branca');
     if (branca) branca.tenho = true;
+  }
+  if ((estado.versao || 1) < 4) {
+    var puffer = acharPeca('puffer-sem-capuz');
+    if (puffer && puffer.cor === '#1F2A44') puffer.cor = '#1A1A1A';
   }
   estado.versao = VERSAO;
   estado.pecas.forEach(function (p) {
