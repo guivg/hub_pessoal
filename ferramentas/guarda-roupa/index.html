@@ -74,6 +74,11 @@ textarea.campo{resize:vertical;min-height:3.5rem}
 /* comprar */
 .abrir-link{flex:none;display:grid;place-items:center;width:2.25rem;height:2.25rem;margin-right:-.5rem;border-radius:.5rem;color:var(--suave);text-decoration:none;font-size:1rem}
 .abrir-link:hover{color:var(--tinta);background:var(--folha-clara)}
+.qtd{color:var(--suave);font-weight:600;font-size:.8125rem;margin-left:.25rem}
+.passo{display:flex;align-items:center;gap:.5rem}
+.passo .botao{width:2.5rem;padding:.375rem 0;font-size:1rem;line-height:1}
+.passo .botao:disabled{opacity:.4}
+.passo output{min-width:1.75rem;text-align:center;font-weight:600}
 .obs{display:block;color:var(--suave);font-size:.75rem;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
 
 .rodape{margin-top:1.75rem;display:flex;flex-direction:column;align-items:flex-start;gap:.5rem}
@@ -255,18 +260,24 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   ];
   // Peças do padrão antigo que saíram na v3 (são removidas uma vez de guarda-roupas já salvos)
   var REMOVIDAS_V3 = ['oxford-azul', 'camisa-jeans', 'camisa-xadrez', 'camisa-linho-mc', 'camisa-linho-ml', 'puffer-leve'];
-  var VERSAO = 4;
+  // v5: quantidade padrão (as demais peças ficam com 1)
+  var QTD_PADRAO = {
+    'camiseta-branca': 3, 'camiseta-preta': 3, 'camiseta-cinza': 2, 'camiseta-marinho': 2,
+    'manga-longa': 2, 'polo-marinho': 2, 'regata': 2
+  };
+  var QTD_MAX = 20;
+  var VERSAO = 5;
   function pecaPadrao(p) {
     var x = p[6] || {};
     return { id: p[0], nome: p[1], categoria: p[2], cor: p[3], estampa: x.estampa || 'liso', cor2: x.cor2 || '',
-      estacoes: p[4].slice(), tenho: !!x.tenho, obs: '', link: '' };
+      qtd: QTD_PADRAO[p[0]] || 1, estacoes: p[4].slice(), tenho: !!x.tenho, obs: '', link: '' };
   }
   function pecasPadrao() { return PADRAO.map(pecaPadrao); }
   function idsPadrao() { return PADRAO.map(function (p) { return p[0]; }); }
   function novoEstado() { return { pecas: pecasPadrao(), semente: idsPadrao(), versao: VERSAO }; }
 
   // ═════ Estado (só neste aparelho) ═════
-  // pecas: [{ id, nome, categoria, cor (da paleta), estampa, cor2, estacoes[], tenho, obs, link }]
+  // pecas: [{ id, nome, categoria, cor (da paleta), estampa, cor2, qtd, estacoes[], tenho, obs, link }]
   var CHAVE = 'guarda-roupa:v1';
   var estado;
   try { estado = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) {}
@@ -288,12 +299,20 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     var puffer = acharPeca('puffer-sem-capuz');
     if (puffer && puffer.cor === '#1F2A44') puffer.cor = '#1A1A1A';
   }
+  if ((estado.versao || 1) < 5) {
+    estado.pecas.forEach(function (p) { if (p.qtd == null && QTD_PADRAO[p.id]) p.qtd = QTD_PADRAO[p.id]; });
+  }
   estado.versao = VERSAO;
   estado.pecas.forEach(function (p) {
     delete p.prioridade;
+    p.qtd = qtdValida(p.qtd);
     if (!p.estampa) p.estampa = 'liso';
     if (p.cor2 == null) p.cor2 = '';
   });
+  function qtdValida(n) { n = parseInt(n, 10); return n >= 1 ? Math.min(n, QTD_MAX) : 1; }
+  // Soma das unidades (uma peça com quantidade 3 conta 3)
+  function unidades(lista) { return lista.reduce(function (t, p) { return t + p.qtd; }, 0); }
+  function marcaQtd(p) { return p.qtd > 1 ? '<span class="qtd">×' + p.qtd + '</span>' : ''; }
   function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {} }
   salvar();
 
@@ -334,7 +353,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     var html = '<li class="linha"><div class="peca">' + caixa(p) +
       '<button type="button" class="abrir" data-acao="editar" data-id="' + p.id + '" aria-expanded="' + (ui.editando === p.id) + '">' +
         amostra(p) +
-        '<span><span class="nome">' + esc(p.nome) + '</span>' + meta(p) + '</span></button>' +
+        '<span><span class="nome">' + esc(p.nome) + marcaQtd(p) + '</span>' + meta(p) + '</span></button>' +
       botaoLink(p) + '</div>';
     if (ui.editando === p.id) html += editor(p);
     return html + '</li>';
@@ -364,6 +383,10 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     var estampas = ESTAMPAS.map(function (e) { return chip('ed-estampa', e.id, e.nome, (p.estampa || 'liso') === e.id); }).join('');
     return '<div class="editor" data-editor="' + p.id + '">' +
       '<label class="rot" for="ed-nome">Nome</label><input class="campo" id="ed-nome" data-campo="nome" value="' + esc(p.nome) + '" autocomplete="off">' +
+      '<span class="rot">Quantidade</span><div class="passo">' +
+        '<button type="button" class="botao" data-acao="ed-qtd" data-valor="-1" aria-label="Diminuir quantidade"' + (p.qtd <= 1 ? ' disabled' : '') + '>−</button>' +
+        '<output aria-live="polite">' + p.qtd + '</output>' +
+        '<button type="button" class="botao" data-acao="ed-qtd" data-valor="1" aria-label="Aumentar quantidade"' + (p.qtd >= QTD_MAX ? ' disabled' : '') + '>+</button></div>' +
       '<label class="rot" for="ed-cat">Categoria</label><select class="campo" id="ed-cat" data-campo="categoria">' + cats + '</select>' +
       '<span class="rot">Padrão</span><div class="chips">' + estampas + '</div>' +
       '<span class="rot">' + (temCor2(p) ? 'Cor principal (fundo)' : 'Cor') + '</span>' + paleta('ed-cor', p.cor) +
@@ -387,8 +410,8 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   }
 
   function renderPecas() {
-    var total = estado.pecas.length;
-    var tenho = estado.pecas.filter(function (p) { return p.tenho; }).length;
+    var total = unidades(estado.pecas);
+    var tenho = unidades(estado.pecas.filter(function (p) { return p.tenho; }));
     var pct = total ? Math.round(tenho / total * 100) : 0;
     var html = '<div class="progresso"><div class="num"><span><b>' + tenho + '</b> de ' + total + ' peças · faltam ' + (total - tenho) + '</span><b>' + pct + '%</b></div>' +
       '<div class="barra"><i style="width:' + pct + '%"></i></div></div>';
@@ -407,8 +430,8 @@ textarea.campo{resize:vertical;min-height:3.5rem}
       var daCat = estado.pecas.filter(function (p) { return p.categoria === c.id; });
       var lista = daCat.filter(function (p) { return passaFiltro(p) || p.id === ui.editando; }).sort(porNome);
       if (filtrando && !lista.length) return;
-      var tem = daCat.filter(function (p) { return p.tenho; }).length;
-      html += '<div class="cat"><div class="cat-topo"><h3>' + c.nome + '</h3><span class="conta">' + tem + '/' + daCat.length + '</span></div>';
+      var tem = unidades(daCat.filter(function (p) { return p.tenho; }));
+      html += '<div class="cat"><div class="cat-topo"><h3>' + c.nome + '</h3><span class="conta">' + tem + '/' + unidades(daCat) + '</span></div>';
       html += lista.length ? '<ul class="itens">' + lista.map(linhaPeca).join('') + '</ul>' : '<p class="vazio">Nenhuma peça.</p>';
       html += '<button type="button" class="link nova" data-acao="nova" data-cat="' + c.id + '">+ Nova peça</button></div>';
     });
@@ -425,15 +448,15 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   function renderComprar() {
     var faltam = estado.pecas.filter(function (p) { return !p.tenho; }).sort(porNome);
     if (!faltam.length) return '<p class="dica">Nada para comprar: você já tem todas as peças.</p>';
-    var html = '<p class="dica" style="margin-bottom:1rem">' + faltam.length + ' peças faltando. Marque a caixa quando comprar.</p>';
+    var html = '<p class="dica" style="margin-bottom:1rem">' + unidades(faltam) + ' peças faltando. Marque a caixa quando comprar.</p>';
     CATEGORIAS.forEach(function (c) {
       var lista = faltam.filter(function (p) { return p.categoria === c.id; });
       if (!lista.length) return;
-      html += '<div class="cat"><div class="cat-topo"><h3>' + c.nome + '</h3><span class="conta">' + lista.length + '</span></div><ul class="itens">' +
+      html += '<div class="cat"><div class="cat-topo"><h3>' + c.nome + '</h3><span class="conta">' + unidades(lista) + '</span></div><ul class="itens">' +
         lista.map(function (p) {
           return '<li class="linha"><div class="peca">' + caixa(p) + '<div class="abrir" style="cursor:default">' +
             amostra(p) +
-            '<span><span class="nome">' + esc(p.nome) + '</span>' + meta(p) +
+            '<span><span class="nome">' + esc(p.nome) + marcaQtd(p) + '</span>' + meta(p) +
             (p.obs ? '<span class="obs">' + esc(p.obs) + '</span>' : '') + '</span></div>' + botaoLink(p) + '</div></li>';
         }).join('') + '</ul></div>';
     });
@@ -490,6 +513,12 @@ textarea.campo{resize:vertical;min-height:3.5rem}
         lerEditor();
         acharPeca(ui.editando)[acao === 'ed-cor' ? 'cor' : 'cor2'] = b.dataset.valor;
         salvar(); break;
+      case 'ed-qtd':
+        lerEditor();
+        p = acharPeca(ui.editando);
+        p.qtd = qtdValida(p.qtd + parseInt(b.dataset.valor, 10));
+        salvar(); foco = '[data-editor="' + p.id + '"] [data-acao=ed-qtd][data-valor="' + b.dataset.valor + '"]';
+        break;
       case 'ed-estampa':
         lerEditor();
         p = acharPeca(ui.editando);
@@ -498,7 +527,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
         salvar(); break;
       case 'nova':
         fecharEditor();
-        var nova = { id: novoId(), nome: 'Nova peça', categoria: b.dataset.cat, cor: '#8A8D91', estampa: 'liso', cor2: '', estacoes: TODAS.slice(), tenho: false, obs: '', link: '' };
+        var nova = { id: novoId(), nome: 'Nova peça', categoria: b.dataset.cat, cor: '#8A8D91', estampa: 'liso', cor2: '', qtd: 1, estacoes: TODAS.slice(), tenho: false, obs: '', link: '' };
         estado.pecas.push(nova); salvar();
         ui.editando = nova.id; foco = '[data-editor="' + nova.id + '"] [data-campo=nome]';
         break;
@@ -568,7 +597,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
         estado = { semente: idsPadrao(), versao: VERSAO, pecas: pecas.map(function (p) {
           var estampa = nomeEstampa(p.estampa) !== 'Liso' ? p.estampa : 'liso';
           return { id: p.id, nome: p.nome, categoria: p.categoria, cor: corValida(p.cor) ? p.cor : '#8A8D91',
-            estampa: estampa, cor2: estampa !== 'liso' && corValida(p.cor2) ? p.cor2 : '',
+            estampa: estampa, cor2: estampa !== 'liso' && corValida(p.cor2) ? p.cor2 : '', qtd: qtdValida(p.qtd),
             estacoes: p.estacoes.filter(function (e) { return TODAS.indexOf(e) > -1; }),
             tenho: !!p.tenho, obs: p.obs ? String(p.obs) : '', link: linkValido(p.link) ? p.link : '' };
         }) };
