@@ -86,12 +86,6 @@ textarea.campo{resize:vertical;min-height:3.5rem}
 
 .rodape{margin-top:1.75rem;display:flex;flex-direction:column;align-items:flex-start;gap:.5rem}
 .aviso{min-height:1.25rem;margin:.25rem 0 0;font-size:.875rem;color:var(--folha)}
-.sync{align-self:stretch;margin-top:.5rem;padding-top:.75rem;border-top:1px solid var(--linha)}
-.sync .rot{margin-top:0}
-.sync-linha{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem}
-.sync-linha .campo{flex:1;min-width:10rem}
-.sync-status{margin:0 0 .25rem;font-size:.8125rem;color:var(--suave)}
-.sync-status.erro{color:var(--perigo)}
 </style>
 </head>
 <body>
@@ -110,6 +104,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   <input type="file" id="arquivo" accept="application/json,.json" hidden>
 </div>
 
+<script src="../../compartilhado/sincronizacao.js"></script>
 <script>
 (function () {
   'use strict';
@@ -288,7 +283,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   function novoEstado() { return { pecas: pecasPadrao(), semente: idsPadrao(), versao: VERSAO }; }
 
   // ═════ Estado ═════
-  // Fica neste aparelho (localStorage) e, se conectado, num repositório privado do GitHub.
+  // Fica neste aparelho (localStorage) e, com o token conectado no Hub, num repositório privado do GitHub.
   // pecas: [{ id, nome, categoria, cor (da paleta), estampa, cor2, qtd, estacoes[], tem (quantas já tenho, 0..qtd), obs, link }]
   var CHAVE = 'guarda-roupa:v1';
   var estado;
@@ -351,185 +346,22 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   function marcaQtd(p) { return p.qtd > 1 ? '<span class="qtd">' + p.tem + '/' + p.qtd + '</span>' : ''; }
   function gravarLocal() { try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {} }
   // Toda edição grava neste aparelho e agenda o envio ao GitHub
-  function salvar() { gravarLocal(); marcarAlterado(); }
+  function salvar() { gravarLocal(); sync.alterado(); }
   gravarLocal();
 
-  // ═════ Sincronização (repositório privado no GitHub) ═════
-  // O arquivo no GitHub é a cópia compartilhada entre aparelhos (e o que o Claude edita).
-  // Cada aparelho guarda a última versão sincronizada ("base") para mesclar peça por peça
-  // quando os dois lados mudaram.
-  var DADOS = { dono: 'guivg', repo: 'hub_pessoal_dados', arquivo: 'guarda-roupa.json' };
-  var CHAVE_TOKEN = 'hub:github-token';
-  var CHAVE_SYNC = 'guarda-roupa:sync';
-  var token = '';
-  try { token = localStorage.getItem(CHAVE_TOKEN) || ''; } catch (e) {}
-  // sha: versão do arquivo na última sincronização; base: o conteúdo dela; sujo: há edições a enviar
-  var sync = {};
-  try { sync = JSON.parse(localStorage.getItem(CHAVE_SYNC)) || {}; } catch (e) {}
-  var sinc = { ocupado: false, deNovo: false, mudouDurante: false, timer: null, erro: false,
-    status: sync.sujo ? 'Alterações a enviar' : 'Conectado' };
-  // Migração no carregamento (peças novas do padrão etc.) também precisa subir
-  if (token && sync.base && JSON.stringify(estado) !== sync.base) sync.sujo = true;
-  gravarSync();
-
-  function gravarSync() { try { localStorage.setItem(CHAVE_SYNC, JSON.stringify(sync)); } catch (e) {} }
-  function marcarAlterado() {
-    if (!token) return;
-    sync.sujo = true; gravarSync();
-    if (sinc.ocupado) sinc.mudouDurante = true;
-    clearTimeout(sinc.timer);
-    sinc.timer = setTimeout(sincronizar, 1500);
-  }
-
-  function api(metodo, corpo) {
-    return fetch('https://api.github.com/repos/' + DADOS.dono + '/' + DADOS.repo + '/contents/' + DADOS.arquivo, {
-      method: metodo, cache: 'no-store',
-      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' },
-      body: corpo ? JSON.stringify(corpo) : undefined
-    });
-  }
-  function erroHttp(r) {
-    if (r.status === 401) return 'token inválido ou expirado';
-    if (r.status === 403) return 'o token não tem permissão de escrita no repositório';
-    if (r.status === 404) return 'repositório não encontrado (o token tem acesso a ele?)';
-    return 'o GitHub respondeu ' + r.status;
-  }
-  function paraB64(texto) {
-    var bytes = new TextEncoder().encode(texto), bin = '';
-    for (var k = 0; k < bytes.length; k += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
-    return btoa(bin);
-  }
-  function deB64(b64) {
-    var bin = atob(b64.replace(/\s/g, '')), bytes = new Uint8Array(bin.length);
-    for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
-    return new TextDecoder().decode(bytes);
-  }
-
-  // { sha, dados } ou null se o arquivo ainda não existe
-  async function baixar() {
-    var r = await api('GET');
-    if (r.status === 404) return null;
-    if (!r.ok) throw new Error(erroHttp(r));
-    var j = await r.json();
-    return { sha: j.sha, dados: JSON.parse(deB64(j.content)) };
-  }
-  // Grava o retrato; devolve o novo sha, ou null se alguém gravou antes (conflito)
-  async function enviar(sha, retrato) {
-    var texto = JSON.stringify({ app: 'guarda-roupa', versao: retrato.versao, semente: retrato.semente, pecas: retrato.pecas }, null, 2) + '\n';
-    var corpo = { message: 'Guarda-roupa: atualização pelo app', content: paraB64(texto) };
-    if (sha) corpo.sha = sha;
-    var r = await api('PUT', corpo);
-    if (r.status === 409 || r.status === 422) return null;
-    if (!r.ok) throw new Error(erroHttp(r));
-    return (await r.json()).content.sha;
-  }
-
-  function igual(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
-  // Mescla três vias: o que só um lado mudou prevalece; se os dois mudaram o mesmo campo, vale este aparelho.
-  function mesclar(base, local, remoto) {
-    function mapa(e) { var m = {}; e.pecas.forEach(function (p) { m[p.id] = p; }); return m; }
-    var B = mapa(base), L = mapa(local), R = mapa(remoto), vistos = {}, pecas = [];
-    remoto.pecas.concat(local.pecas).forEach(function (x) {
-      var id = x.id;
-      if (vistos[id]) return;
-      vistos[id] = true;
-      var b = B[id], l = L[id], r = R[id];
-      if (!b) { pecas.push(JSON.parse(JSON.stringify(l || r))); return; } // nova
-      if (!l || !r) { // excluída de um lado: volta só se o outro lado a editou
-        var outra = l || r;
-        if (outra && !igual(outra, b)) pecas.push(JSON.parse(JSON.stringify(outra)));
-        return;
-      }
-      var p = {};
-      Object.keys(l).concat(Object.keys(r)).forEach(function (k) {
-        if (!(k in p)) p[k] = JSON.parse(JSON.stringify(igual(l[k], b[k]) ? r[k] : l[k]) || 'null');
-      });
-      pecas.push(p);
-    });
-    var semente = remoto.semente.slice();
-    local.semente.forEach(function (id) { if (semente.indexOf(id) < 0) semente.push(id); });
-    return migrar({ pecas: pecas, semente: semente, versao: Math.min(local.versao, remoto.versao) });
-  }
-
-  function trocarEstado(novo) {
-    estado = novo; gravarLocal();
-    if (ui.editando && !acharPeca(ui.editando)) ui.editando = null;
-    // não redesenha no meio de uma digitação; o próximo toque mostra o que chegou
-    var foco = document.activeElement;
-    if (!(foco && foco.closest && foco.closest('[data-editor] input, [data-editor] textarea'))) render();
-  }
-
-  function hora() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
-  function mostrarSync(texto, erro) {
-    sinc.status = texto; sinc.erro = !!erro;
-    var el = $('sync-status');
-    if (el) { el.textContent = texto; el.classList.toggle('erro', sinc.erro); }
-  }
-
-  async function sincronizar() {
-    if (!token) return;
-    if (sinc.ocupado) { sinc.deNovo = true; return; }
-    clearTimeout(sinc.timer);
-    sinc.ocupado = true; sinc.mudouDurante = false;
-    mostrarSync('Sincronizando…');
-    try {
-      for (var tentativa = 0; ; tentativa++) {
-        if (tentativa === 3) throw new Error('outro aparelho está gravando ao mesmo tempo; tente de novo');
-        var remoto = await baixar();
-        if (remoto && remoto.sha !== sync.sha) {
-          var dados = migrar(remoto.dados);
-          var textoRemoto = JSON.stringify(dados);
-          // primeira conexão deste aparelho: adota o que está no GitHub
-          var novo = sync.sujo && sync.base ? mesclar(JSON.parse(sync.base), estado, dados) : dados;
-          sync.sha = remoto.sha; sync.base = textoRemoto;
-          sync.sujo = JSON.stringify(novo) !== textoRemoto;
-          gravarSync();
-          trocarEstado(novo);
-        }
-        if (remoto && (!sync.sujo || JSON.stringify(estado) === sync.base)) { sync.sujo = false; break; }
-        var retrato = JSON.parse(JSON.stringify(estado));
-        var sha = await enviar(remoto ? remoto.sha : null, retrato);
-        if (!sha) continue; // alguém gravou antes: baixa, mescla e tenta de novo
-        sync.sha = sha; sync.base = JSON.stringify(retrato); sync.sujo = false;
-        break;
-      }
-      if (sinc.mudouDurante) { sync.sujo = true; sinc.deNovo = true; }
-      gravarSync();
-      mostrarSync('Sincronizado às ' + hora());
-    } catch (e) {
-      mostrarSync('Não sincronizou: ' + (e && e.message ? e.message : 'sem conexão'), true);
+  // ═════ Sincronização (compartilhado/sincronizacao.js) ═════
+  var sync = HubSync.iniciar({
+    arquivo: 'guarda-roupa.json', chaveSync: 'guarda-roupa:sync',
+    ler: function () { return estado; },
+    migrar: migrar,
+    aplicar: function (novo) {
+      estado = novo; gravarLocal();
+      if (ui.editando && !acharPeca(ui.editando)) ui.editando = null;
+      // não redesenha no meio de uma digitação; o próximo toque mostra o que chegou
+      var foco = document.activeElement;
+      if (!(foco && foco.closest && foco.closest('[data-editor] input, [data-editor] textarea'))) render();
     }
-    sinc.ocupado = false;
-    if (sinc.deNovo) { sinc.deNovo = false; sincronizar(); }
-  }
-
-  function htmlSync() {
-    if (!token) {
-      return '<div class="sync"><label class="rot" for="token">Sincronizar com o GitHub</label>' +
-        '<div class="sync-linha"><input class="campo" id="token" type="password" placeholder="Token do GitHub" autocomplete="off" autocapitalize="off" spellcheck="false">' +
-        '<button type="button" class="botao" data-acao="conectar">Conectar</button></div></div>';
-    }
-    return '<div class="sync"><p class="sync-status' + (sinc.erro ? ' erro' : '') + '" id="sync-status" role="status">' + esc(sinc.status) + '</p>' +
-      '<div class="sync-linha"><button type="button" class="link" data-acao="sincronizar">Sincronizar agora</button>' +
-      '<button type="button" class="link perigo" data-acao="desconectar">' + (ui.confirmar === 'desconectar' ? 'Confirmar: desconectar este aparelho?' : 'Desconectar') + '</button></div></div>';
-  }
-  function conectar() {
-    var campo = $('token'), t = campo ? campo.value.trim() : '';
-    if (!t) return;
-    token = t;
-    try { localStorage.setItem(CHAVE_TOKEN, t); } catch (e) {}
-    sync = {}; gravarSync();
-    sincronizar();
-  }
-  function desconectar() {
-    token = '';
-    try { localStorage.removeItem(CHAVE_TOKEN); } catch (e) {}
-    sync = {}; gravarSync();
-    sinc.status = 'Conectado'; sinc.erro = false;
-  }
-
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') sincronizar(); });
-  window.addEventListener('online', sincronizar);
+  });
 
   // Estado de interface (não persiste)
   var ui = { tela: 'pecas', estacao: 'todas', status: 'todas', editando: null, confirmar: null, aviso: '' };
@@ -660,7 +492,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
       '<button type="button" class="link" data-acao="exportar">Exportar backup (JSON)</button>' +
       '<button type="button" class="link" data-acao="importar">Importar backup</button>' +
       '<button type="button" class="link perigo" data-acao="restaurar">' + (ui.confirmar === 'restaurar' ? 'Confirmar: voltar à cápsula padrão (perde suas edições)?' : 'Restaurar cápsula padrão') + '</button>' +
-      '<p class="aviso" role="status">' + esc(ui.aviso) + '</p>' + htmlSync() + '</div>';
+      '<p class="aviso" role="status">' + esc(ui.aviso) + '</p></div>';
     return html;
   }
 
@@ -782,13 +614,6 @@ textarea.campo{resize:vertical;min-height:3.5rem}
         fecharEditor(); exportar(); break;
       case 'importar':
         fecharEditor(); $('arquivo').value = ''; $('arquivo').click(); return;
-      case 'conectar':
-        fecharEditor(); conectar(); break;
-      case 'sincronizar':
-        sincronizar(); break;
-      case 'desconectar':
-        if (ui.confirmar !== 'desconectar') { ui.confirmar = 'desconectar'; manterConfirmar = true; break; }
-        desconectar(); break;
       case 'restaurar':
         if (ui.confirmar !== 'restaurar') { ui.confirmar = 'restaurar'; manterConfirmar = true; break; }
         estado = novoEstado(); ui.editando = null; salvar();
@@ -853,7 +678,6 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   });
 
   render();
-  sincronizar();
 })();
 </script>
 </body>

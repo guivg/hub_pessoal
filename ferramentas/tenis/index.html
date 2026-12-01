@@ -113,6 +113,7 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
 
 </div>
 
+<script src="../../compartilhado/sincronizacao.js"></script>
 <script>
 (function () {
   'use strict';
@@ -124,16 +125,27 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
   var NOME = { individual: 'Individual', dupla: 'Dupla' };
   var MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 
-  // ── Persistência (só neste aparelho) ──
+  // ── Persistência (no aparelho e, com o token conectado no Hub, no GitHub) ──
   // semanas: { "AAAA-MM-DD" (segunda-feira): { individual: "feita"|"falta", dupla: ... } }
   // reposicoes: [{ id, tipo, origem: "falta"|"manual", semana? (só falta), criada: "AAAA-MM-DD", feita: "AAAA-MM-DD"|null }]
   var CHAVE = 'aulas-tenis:v1';
   var estado;
   try { estado = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) {}
-  if (!estado || typeof estado !== 'object') estado = {};
-  estado.semanas = estado.semanas || {};
-  estado.reposicoes = estado.reposicoes || [];
-  function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {} }
+  estado = migrar(estado);
+  function migrar(e) {
+    if (!e || typeof e !== 'object') e = {};
+    e.semanas = e.semanas || {};
+    e.reposicoes = e.reposicoes || [];
+    return e;
+  }
+  function gravarLocal() { try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {} }
+  function salvar() { gravarLocal(); sync.alterado(); }
+  var sync = HubSync.iniciar({
+    arquivo: 'tenis.json',
+    ler: function () { return estado; },
+    migrar: migrar,
+    aplicar: function (novo) { estado = novo; gravarLocal(); render(); }
+  });
 
   // ── Datas (locais, como "AAAA-MM-DD") ──
   function dois(n) { return (n < 10 ? '0' : '') + n; }

@@ -140,6 +140,7 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
   </div>
 </div>
 
+<script src="../../compartilhado/sincronizacao.js"></script>
 <script>
 (function(){
   var CATS = [
@@ -176,7 +177,22 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
   var CHAVE = 'meu-menu-v3';
   var CHAVE_ANTIGA = 'cozinha_estado_v4';
   var estado = carregar();
-  salvar(); // grava a migração já na primeira abertura
+  gravarLocal(); // grava a migração já na primeira abertura
+  // Sincroniza com o GitHub quando o token está conectado no Hub
+  var sync = HubSync.iniciar({
+    arquivo: 'menu.json',
+    ler: function(){ return estado; },
+    migrar: normalizar,
+    aplicar: function(novo){
+      estado = novo; gravarLocal();
+      var foco = document.activeElement;
+      if(foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName)) return; // não atrapalha a digitação
+      if(telaAtual === 'escolher') desenharEscolher();
+      if(telaAtual === 'resumo') desenharResumo();
+      if(telaAtual === 'opcoes') desenharOpcoes();
+      desenharBarra();
+    }
+  });
 
   function carregar(){
     var base = {opcoes: JSON.parse(JSON.stringify(PADRAO)), escolhas:{}, obs:''};
@@ -197,6 +213,12 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
         }
       }
     }catch(e){}
+    return normalizar(base);
+  }
+  // Ajusta dados salvos (deste aparelho ou do GitHub) ao formato atual
+  function normalizar(base){
+    if(!base || typeof base !== 'object' || !base.opcoes || typeof base.opcoes !== 'object') base = {opcoes: JSON.parse(JSON.stringify(PADRAO)), escolhas:{}, obs:''};
+    if(!base.escolhas || typeof base.escolhas !== 'object') base.escolhas = {};
     var subsNovos = !base.subs || typeof base.subs !== 'object';
     if(subsNovos) base.subs = {};
     if(!base.subEscolhas || typeof base.subEscolhas !== 'object') base.subEscolhas = {};
@@ -282,10 +304,11 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
     var s = subsEscolhidos(cat, nome);
     return s.length ? nome + ' (' + s.join(', ') + ')' : nome;
   }
-  function salvar(){
+  function gravarLocal(){
     ordenar(estado);
     try{ localStorage.setItem(CHAVE, JSON.stringify(estado)); }catch(e){}
   }
+  function salvar(){ gravarLocal(); sync.alterado(); }
   function el(tag, attrs, texto){
     var n = document.createElement(tag);
     if(attrs) Object.keys(attrs).forEach(function(k){ n.setAttribute(k, attrs[k]); });

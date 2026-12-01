@@ -22,8 +22,9 @@
   do OpsDesk (pessoal_engine._render_rebalanceamento). Mesma regra: alvos,
   spread/IOF, rebalanceamento Brasil x Global, patrimônio consolidado e zonas
   de volatilidade + aporte extra do BTC. Sem servidor: câmbio e candles vêm de
-  APIs públicas com CORS, e os valores digitados ficam só no aparelho
-  (localStorage) — nada vai para o arquivo publicado.
+  APIs públicas com CORS. Os valores digitados ficam no aparelho (localStorage)
+  e, com o token conectado no Hub, no repositório privado de dados — nada vai
+  para o arquivo publicado.
 -->
 <style>
 /* Visual do tema grafite (compartilhado/tema.css). Cores semânticas só para
@@ -179,6 +180,7 @@ input[type=range] { width: 100%; accent-color: var(--folha); height: 28px; margi
 </section>
 
 </div>
+<script src="../../compartilhado/sincronizacao.js"></script>
 <script>
 // ── Configuração estratégica (igual a pessoal_engine._render_rebalanceamento) ──
 const TARGETS = {
@@ -204,11 +206,19 @@ const COR = { verde: "var(--positivo)", amarelo: "var(--alerta)", vermelho: "var
 const corReal = c => c.startsWith("var(")
   ? getComputedStyle(document.documentElement).getPropertyValue(c.slice(4, -1)).trim() : c;
 
-// ── Persistência local (só neste aparelho) ──
+// ── Persistência (no aparelho e, com o token conectado no Hub, no GitHub) ──
 const LS = "meus-investimentos:v1";
 let estado = {};
 try { estado = JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { estado = {}; }
-function salvar() { try { localStorage.setItem(LS, JSON.stringify(estado)); } catch (e) {} }
+function gravarLocal() { try { localStorage.setItem(LS, JSON.stringify(estado)); } catch (e) {} }
+function salvar() { gravarLocal(); sync.alterado(); }
+const sync = HubSync.iniciar({
+  arquivo: "investimentos.json",
+  ler: () => estado,
+  migrar: d => (d && typeof d === "object" && !Array.isArray(d)) ? d : {},
+  locais: ["aba", "cambio"], // aba aberta e câmbio em cache ficam só neste aparelho
+  aplicar: novo => { estado = novo; gravarLocal(); preencherCampos(); recalcular(); },
+});
 
 // ── Formatação BR ──
 const fmt = (v, casas = 0) => Number(v || 0).toLocaleString("pt-BR",
@@ -240,15 +250,23 @@ Object.keys(TARGETS.brasil).forEach(a => criarCampo($("inp-br"), "port_br_" + a,
 Object.keys(TARGETS.global).forEach(a => criarCampo($("inp-gl"), "port_gl_" + a, a));
 SALDOS.forEach(([r, k, m]) => criarCampo($("inp-saldos"), k, `${r} (${m === "BRL" ? "R$" : "USD"})`));
 
+// Põe nos campos os valores salvos (sem mexer no campo que está sendo digitado)
+function preencherCampos() {
+  document.querySelectorAll("input.num").forEach(inp => {
+    if (inp !== document.activeElement) inp.value = estado[inp.id] ? fmt(estado[inp.id], 2) : "";
+  });
+  ["meta_brl", "btc_K"].forEach(id => {
+    if ($(id) !== document.activeElement && estado[id] != null) $(id).value = estado[id];
+  });
+}
+preencherCampos();
 document.querySelectorAll("input.num").forEach(inp => {
-  if (estado[inp.id]) inp.value = fmt(estado[inp.id], 2);
   inp.addEventListener("input", () => { estado[inp.id] = parseNum(inp.value); salvar(); recalcular(); });
   inp.addEventListener("blur", () => { const v = parseNum(inp.value); inp.value = v ? fmt(v, 2) : ""; });
 });
 const val = id => estado[id] || 0;
 
 ["meta_brl", "btc_K"].forEach(id => {
-  if (estado[id] != null) $(id).value = estado[id];
   $(id).addEventListener("input", () => { estado[id] = parseFloat($(id).value); salvar(); recalcular(); });
 });
 
@@ -258,7 +276,7 @@ function abrirAba(nome) {
     if (b.dataset.aba === nome) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
   document.querySelectorAll(".aba").forEach(s => s.classList.toggle("ativa", s.id === "aba-" + nome));
-  estado.aba = nome; salvar();
+  estado.aba = nome; gravarLocal();
   if (nome === "btc") desenharGrafico();
 }
 document.querySelectorAll("#abas button").forEach(b => b.addEventListener("click", () => abrirAba(b.dataset.aba)));
@@ -601,7 +619,7 @@ async function carregar() {
   ultimaCarga = Date.now();
   $("btc-carregando").style.display = ""; $("btc-carregando").textContent = "Buscando dados do BTC...";
   const [fx, b] = await Promise.all([buscarCambio(), calcularBtc().catch(() => null)]);
-  if (fx) { cambio = fx.v; estado.cambio = fx.v; salvar(); mostrarCambio(fx.quando, false); }
+  if (fx) { cambio = fx.v; estado.cambio = fx.v; gravarLocal(); mostrarCambio(fx.quando, false); }
   else mostrarCambio(null, true);
   btc = b;
   if (btc) { $("btc-carregando").style.display = "none"; $("btc-conteudo").style.display = ""; }

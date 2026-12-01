@@ -28,6 +28,15 @@
 .ferramenta svg{width:2.5rem;height:2.5rem;flex:none}
 .ferramenta .nome{display:block;font-weight:600}
 .ferramenta .seta{margin-left:auto;color:var(--suave);flex:none}
+/* sincronização */
+.sync{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--linha);font-size:.875rem}
+.sync label,.sync .estado{display:block;color:var(--suave);font-weight:600;font-size:.75rem;margin-bottom:.375rem}
+.sync .linha{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.sync input{flex:1;min-width:10rem;background:var(--papel);border:1px solid var(--linha);border-radius:.5rem;padding:.4375rem .75rem;font:inherit;color:inherit}
+.sync .botao{border:1px solid var(--linha);background:var(--papel);color:inherit;padding:.4375rem 1rem;border-radius:.5rem;font:600 .875rem var(--fonte)}
+.sync .link{border:0;background:none;padding:.25rem 0;color:var(--perigo);font:600 .8125rem var(--fonte);text-decoration:underline;text-underline-offset:3px}
+.sync .msg{margin:.5rem 0 0;font-size:.8125rem;color:var(--perigo);min-height:1rem}
+.sync .ok-ponto{display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:var(--positivo);margin-right:.375rem}
 </style>
 </head>
 <body>
@@ -36,7 +45,9 @@
     <h1><svg viewBox="12 12 76 76" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="4.5"/><rect x="32" y="32" width="15" height="15" rx="3.5" fill="currentColor"/><rect x="53" y="32" width="15" height="15" rx="3.5" fill="currentColor" opacity=".35"/><rect x="32" y="53" width="15" height="15" rx="3.5" fill="currentColor" opacity=".35"/><rect x="53" y="53" width="15" height="15" rx="3.5" fill="currentColor" opacity=".35"/></svg>HUB Pessoal</h1>
   </header>
   <ul class="ferramentas" id="ferramentas"></ul>
+  <section class="sync" id="sync" aria-label="Sincronização"></section>
 </div>
+<script src="compartilhado/sincronizacao.js"></script>
 
 <script>
 // ── Registro de ferramentas ──
@@ -79,6 +90,39 @@ var FERRAMENTAS = [
     li.querySelector('.nome').textContent = f.nome;
     lista.appendChild(li);
   });
+})();
+
+// ── Sincronização: um token para todas as ferramentas ──
+(function () {
+  var caixa = document.getElementById('sync');
+  var confirmar = false;
+  function desenhar(msg) {
+    if (HubSync.conectado()) {
+      caixa.innerHTML = '<span class="estado"><span class="ok-ponto" aria-hidden="true"></span>Sincronização com o GitHub ativa</span>' +
+        '<button type="button" class="link" id="sync-sair">' + (confirmar ? 'Confirmar: desconectar este aparelho?' : 'Desconectar') + '</button>';
+      document.getElementById('sync-sair').onclick = function () {
+        if (!confirmar) { confirmar = true; desenhar(); return; }
+        confirmar = false; HubSync.desconectar(); desenhar();
+      };
+      return;
+    }
+    caixa.innerHTML = '<label for="sync-token">Sincronizar com o GitHub</label>' +
+      '<div class="linha"><input id="sync-token" type="password" placeholder="Token do GitHub" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+      '<button type="button" class="botao" id="sync-entrar">Conectar</button></div><p class="msg" role="status"></p>';
+    caixa.querySelector('.msg').textContent = msg || '';
+    var campo = document.getElementById('sync-token'), botao = document.getElementById('sync-entrar');
+    function entrar() {
+      var t = campo.value.trim();
+      if (!t) return;
+      botao.disabled = true; botao.textContent = 'Conectando…';
+      HubSync.conectar(t).then(function () { desenhar(); }, function (e) {
+        desenhar('Não conectou: ' + (e && e.message && !/fetch|network|load/i.test(e.message) ? e.message : 'sem conexão'));
+      });
+    }
+    botao.onclick = entrar;
+    campo.onkeydown = function (ev) { if (ev.key === 'Enter') entrar(); };
+  }
+  desenhar();
 })();
 
 </script>

@@ -68,3 +68,15 @@ button{cursor:pointer}
 .nav{display:flex;gap:1.5rem;border-bottom:1px solid var(--linha);margin-bottom:1.75rem;overflow-x:auto}
 .nav button{border:0;background:none;padding:.5rem 0 .625rem;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--suave);font-weight:500;white-space:nowrap}
 .nav button[aria-current="page"]{color:var(--tinta);border-bottom-color:var(--folha);font-weight:600}
+
+/* Indicador de sincronização (compartilhado/sincronizacao.js), ao lado do título */
+.topo{position:relative}
+.sync-ponto{border:0;background:none;padding:.5rem;margin:-.5rem -.5rem -.5rem -.25rem;display:grid;place-items:center;font:inherit}
+.sync-ponto i{width:.5rem;height:.5rem;border-radius:50%;background:var(--positivo)}
+.sync-ponto[data-estado="pendente"] i,.sync-ponto[data-estado="ocupado"] i{background:var(--suave)}
+.sync-ponto[data-estado="ocupado"] i{animation:sync-pulso 1s ease-in-out infinite alternate}
+.sync-ponto[data-estado="erro"] i{background:var(--perigo)}
+.sync-ponto span{position:absolute;right:0;top:100%;max-width:100%;font-size:.75rem;font-weight:500;letter-spacing:0;color:var(--perigo);text-align:right}
+.sync-ponto span:empty{display:none}
+@keyframes sync-pulso{to{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.sync-ponto[data-estado="ocupado"] i{animation:none}}
