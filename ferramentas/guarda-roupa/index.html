@@ -54,6 +54,9 @@ h3{font:600 .8125rem/1.3 var(--fonte);color:var(--suave);margin:0}
 .caixa{width:1.25rem;height:1.25rem;border:1.5px solid var(--suave);border-radius:.3125rem;display:grid;place-items:center}
 .marcar[aria-checked="true"] .caixa{background:var(--folha);border-color:var(--folha)}
 .marcar[aria-checked="true"] .caixa::after{content:"";width:.375rem;height:.6875rem;border:solid var(--folha-tinta);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.marcar[aria-checked="mixed"] .caixa{border-color:var(--folha)}
+.marcar[aria-checked="mixed"] .caixa::after{content:"";width:.625rem;height:2px;background:var(--folha);border-radius:1px}
+.mais{flex:none;border:1px solid var(--linha);background:var(--papel);border-radius:.5rem;padding:.25rem .5rem;font-weight:600;font-size:.75rem;color:var(--folha)}
 .vazio{color:var(--suave);font-size:.875rem;padding:.5rem 0 .75rem;margin:0}
 
 /* editor */
@@ -266,18 +269,20 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     'manga-longa': 2, 'polo-marinho': 2, 'regata': 2
   };
   var QTD_MAX = 20;
-  var VERSAO = 5;
+  var VERSAO = 6;
   function pecaPadrao(p) {
     var x = p[6] || {};
-    return { id: p[0], nome: p[1], categoria: p[2], cor: p[3], estampa: x.estampa || 'liso', cor2: x.cor2 || '',
-      qtd: QTD_PADRAO[p[0]] || 1, estacoes: p[4].slice(), tenho: !!x.tenho, obs: '', link: '' };
+    var peca = { id: p[0], nome: p[1], categoria: p[2], cor: p[3], estampa: x.estampa || 'liso', cor2: x.cor2 || '',
+      qtd: QTD_PADRAO[p[0]] || 1, estacoes: p[4].slice(), obs: '', link: '' };
+    peca.tem = x.tenho ? peca.qtd : 0;
+    return peca;
   }
   function pecasPadrao() { return PADRAO.map(pecaPadrao); }
   function idsPadrao() { return PADRAO.map(function (p) { return p[0]; }); }
   function novoEstado() { return { pecas: pecasPadrao(), semente: idsPadrao(), versao: VERSAO }; }
 
   // ═════ Estado (só neste aparelho) ═════
-  // pecas: [{ id, nome, categoria, cor (da paleta), estampa, cor2, qtd, estacoes[], tenho, obs, link }]
+  // pecas: [{ id, nome, categoria, cor (da paleta), estampa, cor2, qtd, estacoes[], tem (quantas já tenho, 0..qtd), obs, link }]
   var CHAVE = 'guarda-roupa:v1';
   var estado;
   try { estado = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) {}
@@ -293,7 +298,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   if ((estado.versao || 1) < 3) {
     estado.pecas = estado.pecas.filter(function (p) { return REMOVIDAS_V3.indexOf(p.id) < 0; });
     var branca = acharPeca('camisa-branca');
-    if (branca) branca.tenho = true;
+    if (branca) branca.tenho = true; // vira "tem" na v6
   }
   if ((estado.versao || 1) < 4) {
     var puffer = acharPeca('puffer-sem-capuz');
@@ -306,13 +311,20 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   estado.pecas.forEach(function (p) {
     delete p.prioridade;
     p.qtd = qtdValida(p.qtd);
+    // v6: "tenho" (sim/não) virou a contagem "tem"
+    if (p.tem == null) p.tem = p.tenho ? p.qtd : 0;
+    delete p.tenho;
+    p.tem = temValido(p.tem, p.qtd);
     if (!p.estampa) p.estampa = 'liso';
     if (p.cor2 == null) p.cor2 = '';
   });
   function qtdValida(n) { n = parseInt(n, 10); return n >= 1 ? Math.min(n, QTD_MAX) : 1; }
+  function temValido(n, qtd) { n = parseInt(n, 10); return n > 0 ? Math.min(n, qtd) : 0; }
+  function completa(p) { return p.tem >= p.qtd; }
   // Soma das unidades (uma peça com quantidade 3 conta 3)
   function unidades(lista) { return lista.reduce(function (t, p) { return t + p.qtd; }, 0); }
-  function marcaQtd(p) { return p.qtd > 1 ? '<span class="qtd">×' + p.qtd + '</span>' : ''; }
+  function unidadesTenho(lista) { return lista.reduce(function (t, p) { return t + p.tem; }, 0); }
+  function marcaQtd(p) { return p.qtd > 1 ? '<span class="qtd">' + p.tem + '/' + p.qtd + '</span>' : ''; }
   function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {} }
   salvar();
 
@@ -369,7 +381,14 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     return '<a class="abrir-link" href="' + esc(p.link) + '" target="_blank" rel="noopener noreferrer" aria-label="Abrir link: ' + esc(p.nome) + '" title="Abrir link">&#8599;</a>';
   }
   function caixa(p) {
-    return '<button type="button" class="marcar" role="checkbox" data-acao="status" data-id="' + p.id + '" aria-checked="' + p.tenho + '" aria-label="Tenho: ' + esc(p.nome) + '"><span class="caixa" aria-hidden="true"></span></button>';
+    return '<button type="button" class="marcar" role="checkbox" data-acao="status" data-id="' + p.id + '" aria-checked="' + (completa(p) ? 'true' : p.tem ? 'mixed' : 'false') + '" aria-label="Tenho: ' + esc(p.nome) + '"><span class="caixa" aria-hidden="true"></span></button>';
+  }
+
+  function passo(acao, rotulo, valor, min, max) {
+    return '<span class="rot">' + rotulo + '</span><div class="passo">' +
+      '<button type="button" class="botao" data-acao="' + acao + '" data-valor="-1" aria-label="' + rotulo + ': menos"' + (valor <= min ? ' disabled' : '') + '>−</button>' +
+      '<output aria-live="polite">' + valor + '</output>' +
+      '<button type="button" class="botao" data-acao="' + acao + '" data-valor="1" aria-label="' + rotulo + ': mais"' + (valor >= max ? ' disabled' : '') + '>+</button></div>';
   }
 
   function editor(p) {
@@ -383,10 +402,8 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     var estampas = ESTAMPAS.map(function (e) { return chip('ed-estampa', e.id, e.nome, (p.estampa || 'liso') === e.id); }).join('');
     return '<div class="editor" data-editor="' + p.id + '">' +
       '<label class="rot" for="ed-nome">Nome</label><input class="campo" id="ed-nome" data-campo="nome" value="' + esc(p.nome) + '" autocomplete="off">' +
-      '<span class="rot">Quantidade</span><div class="passo">' +
-        '<button type="button" class="botao" data-acao="ed-qtd" data-valor="-1" aria-label="Diminuir quantidade"' + (p.qtd <= 1 ? ' disabled' : '') + '>−</button>' +
-        '<output aria-live="polite">' + p.qtd + '</output>' +
-        '<button type="button" class="botao" data-acao="ed-qtd" data-valor="1" aria-label="Aumentar quantidade"' + (p.qtd >= QTD_MAX ? ' disabled' : '') + '>+</button></div>' +
+      passo('ed-qtd', 'Quantidade', p.qtd, 1, QTD_MAX) +
+      passo('ed-tem', 'Tenho', p.tem, 0, p.qtd) +
       '<label class="rot" for="ed-cat">Categoria</label><select class="campo" id="ed-cat" data-campo="categoria">' + cats + '</select>' +
       '<span class="rot">Padrão</span><div class="chips">' + estampas + '</div>' +
       '<span class="rot">' + (temCor2(p) ? 'Cor principal (fundo)' : 'Cor') + '</span>' + paleta('ed-cor', p.cor) +
@@ -404,14 +421,14 @@ textarea.campo{resize:vertical;min-height:3.5rem}
 
   function passaFiltro(p) {
     if (ui.estacao !== 'todas' && p.estacoes.indexOf(ui.estacao) < 0) return false;
-    if (ui.status === 'tenho' && !p.tenho) return false;
-    if (ui.status === 'falta' && p.tenho) return false;
+    if (ui.status === 'tenho' && !completa(p)) return false;
+    if (ui.status === 'falta' && completa(p)) return false;
     return true;
   }
 
   function renderPecas() {
     var total = unidades(estado.pecas);
-    var tenho = unidades(estado.pecas.filter(function (p) { return p.tenho; }));
+    var tenho = unidadesTenho(estado.pecas);
     var pct = total ? Math.round(tenho / total * 100) : 0;
     var html = '<div class="progresso"><div class="num"><span><b>' + tenho + '</b> de ' + total + ' peças · faltam ' + (total - tenho) + '</span><b>' + pct + '%</b></div>' +
       '<div class="barra"><i style="width:' + pct + '%"></i></div></div>';
@@ -430,7 +447,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
       var daCat = estado.pecas.filter(function (p) { return p.categoria === c.id; });
       var lista = daCat.filter(function (p) { return passaFiltro(p) || p.id === ui.editando; }).sort(porNome);
       if (filtrando && !lista.length) return;
-      var tem = unidades(daCat.filter(function (p) { return p.tenho; }));
+      var tem = unidadesTenho(daCat);
       html += '<div class="cat"><div class="cat-topo"><h3>' + c.nome + '</h3><span class="conta">' + tem + '/' + unidades(daCat) + '</span></div>';
       html += lista.length ? '<ul class="itens">' + lista.map(linhaPeca).join('') + '</ul>' : '<p class="vazio">Nenhuma peça.</p>';
       html += '<button type="button" class="link nova" data-acao="nova" data-cat="' + c.id + '">+ Nova peça</button></div>';
@@ -446,18 +463,21 @@ textarea.campo{resize:vertical;min-height:3.5rem}
 
   // ═════ Comprar ═════
   function renderComprar() {
-    var faltam = estado.pecas.filter(function (p) { return !p.tenho; }).sort(porNome);
+    var faltam = estado.pecas.filter(function (p) { return !completa(p); }).sort(porNome);
+    function falta(lista) { return unidades(lista) - unidadesTenho(lista); }
     if (!faltam.length) return '<p class="dica">Nada para comprar: você já tem todas as peças.</p>';
-    var html = '<p class="dica" style="margin-bottom:1rem">' + unidades(faltam) + ' peças faltando. Marque a caixa quando comprar.</p>';
+    var html = '<p class="dica" style="margin-bottom:1rem">' + falta(faltam) + ' peças faltando. Marque a caixa quando comprar tudo, ou toque em +1 a cada unidade.</p>';
     CATEGORIAS.forEach(function (c) {
       var lista = faltam.filter(function (p) { return p.categoria === c.id; });
       if (!lista.length) return;
-      html += '<div class="cat"><div class="cat-topo"><h3>' + c.nome + '</h3><span class="conta">' + unidades(lista) + '</span></div><ul class="itens">' +
+      html += '<div class="cat"><div class="cat-topo"><h3>' + c.nome + '</h3><span class="conta">' + falta(lista) + '</span></div><ul class="itens">' +
         lista.map(function (p) {
           return '<li class="linha"><div class="peca">' + caixa(p) + '<div class="abrir" style="cursor:default">' +
             amostra(p) +
             '<span><span class="nome">' + esc(p.nome) + marcaQtd(p) + '</span>' + meta(p) +
-            (p.obs ? '<span class="obs">' + esc(p.obs) + '</span>' : '') + '</span></div>' + botaoLink(p) + '</div></li>';
+            (p.obs ? '<span class="obs">' + esc(p.obs) + '</span>' : '') + '</span></div>' + botaoLink(p) +
+            (p.qtd > 1 ? '<button type="button" class="mais" data-acao="mais1" data-id="' + p.id + '" aria-label="Comprei mais uma: ' + esc(p.nome) + '">+1</button>' : '') +
+            '</div></li>';
         }).join('') + '</ul></div>';
     });
     return html;
@@ -496,7 +516,9 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     var manterConfirmar = false, foco = null;
     switch (acao) {
       case 'status':
-        p.tenho = !p.tenho; salvar(); break;
+        p.tem = completa(p) ? 0 : p.qtd; salvar(); break;
+      case 'mais1':
+        p.tem = temValido(p.tem + 1, p.qtd); salvar(); break;
       case 'editar':
         if (ui.editando === id) fecharEditor(); else { fecharEditor(); ui.editando = id; }
         break;
@@ -517,7 +539,14 @@ textarea.campo{resize:vertical;min-height:3.5rem}
         lerEditor();
         p = acharPeca(ui.editando);
         p.qtd = qtdValida(p.qtd + parseInt(b.dataset.valor, 10));
+        p.tem = temValido(p.tem, p.qtd);
         salvar(); foco = '[data-editor="' + p.id + '"] [data-acao=ed-qtd][data-valor="' + b.dataset.valor + '"]';
+        break;
+      case 'ed-tem':
+        lerEditor();
+        p = acharPeca(ui.editando);
+        p.tem = temValido(p.tem + parseInt(b.dataset.valor, 10), p.qtd);
+        salvar(); foco = '[data-editor="' + p.id + '"] [data-acao=ed-tem][data-valor="' + b.dataset.valor + '"]';
         break;
       case 'ed-estampa':
         lerEditor();
@@ -527,14 +556,14 @@ textarea.campo{resize:vertical;min-height:3.5rem}
         salvar(); break;
       case 'nova':
         fecharEditor();
-        var nova = { id: novoId(), nome: 'Nova peça', categoria: b.dataset.cat, cor: '#8A8D91', estampa: 'liso', cor2: '', qtd: 1, estacoes: TODAS.slice(), tenho: false, obs: '', link: '' };
+        var nova = { id: novoId(), nome: 'Nova peça', categoria: b.dataset.cat, cor: '#8A8D91', estampa: 'liso', cor2: '', qtd: 1, estacoes: TODAS.slice(), tem: 0, obs: '', link: '' };
         estado.pecas.push(nova); salvar();
         ui.editando = nova.id; foco = '[data-editor="' + nova.id + '"] [data-campo=nome]';
         break;
       case 'duplicar':
         lerEditor();
         var copia = JSON.parse(JSON.stringify(p));
-        copia.id = novoId(); copia.nome = p.nome + ' (cópia)'; copia.tenho = false;
+        copia.id = novoId(); copia.nome = p.nome + ' (cópia)'; copia.tem = 0;
         estado.pecas.push(copia); salvar();
         ui.editando = copia.id; foco = '[data-editor="' + copia.id + '"] [data-campo=nome]';
         break;
@@ -599,8 +628,10 @@ textarea.campo{resize:vertical;min-height:3.5rem}
           return { id: p.id, nome: p.nome, categoria: p.categoria, cor: corValida(p.cor) ? p.cor : '#8A8D91',
             estampa: estampa, cor2: estampa !== 'liso' && corValida(p.cor2) ? p.cor2 : '', qtd: qtdValida(p.qtd),
             estacoes: p.estacoes.filter(function (e) { return TODAS.indexOf(e) > -1; }),
-            tenho: !!p.tenho, obs: p.obs ? String(p.obs) : '', link: linkValido(p.link) ? p.link : '' };
+            tem: 0, obs: p.obs ? String(p.obs) : '', link: linkValido(p.link) ? p.link : '' };
         }) };
+        // backup antigo traz "tenho" (sim/não); o novo traz "tem"
+        estado.pecas.forEach(function (x, k) { var o = pecas[k]; x.tem = temValido(o.tem != null ? o.tem : (o.tenho ? x.qtd : 0), x.qtd); });
         salvar(); ui.editando = null;
         ui.aviso = 'Backup importado: ' + estado.pecas.length + ' peças.';
       } catch (e) {
