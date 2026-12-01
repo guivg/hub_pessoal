@@ -101,7 +101,6 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   </nav>
 
   <section id="tela"></section>
-  <input type="file" id="arquivo" accept="application/json,.json" hidden>
 </div>
 
 <script src="../../compartilhado/sincronizacao.js"></script>
@@ -489,8 +488,6 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     });
 
     html += '<div class="rodape">' +
-      '<button type="button" class="link" data-acao="exportar">Exportar backup (JSON)</button>' +
-      '<button type="button" class="link" data-acao="importar">Importar backup</button>' +
       '<button type="button" class="link perigo" data-acao="restaurar">' + (ui.confirmar === 'restaurar' ? 'Confirmar: voltar à cápsula padrão (perde suas edições)?' : 'Restaurar cápsula padrão') + '</button>' +
       '<p class="aviso" role="status">' + esc(ui.aviso) + '</p></div>';
     return html;
@@ -610,10 +607,6 @@ textarea.campo{resize:vertical;min-height:3.5rem}
         fecharEditor(); ui.estacao = b.dataset.valor; break;
       case 'f-status':
         fecharEditor(); ui.status = b.dataset.valor; break;
-      case 'exportar':
-        fecharEditor(); exportar(); break;
-      case 'importar':
-        fecharEditor(); $('arquivo').value = ''; $('arquivo').click(); return;
       case 'restaurar':
         if (ui.confirmar !== 'restaurar') { ui.confirmar = 'restaurar'; manterConfirmar = true; break; }
         estado = novoEstado(); ui.editando = null; salvar();
@@ -621,7 +614,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
       default: return;
     }
     if (!manterConfirmar) ui.confirmar = null;
-    if (acao !== 'exportar' && acao !== 'restaurar') ui.aviso = '';
+    if (acao !== 'restaurar') ui.aviso = '';
     atualizar(foco);
   });
 
@@ -634,47 +627,6 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter' || !ev.target.matches('[data-editor] [data-campo=nome]')) return;
     ev.preventDefault(); fecharEditor(); atualizar();
-  });
-
-  // ═════ Backup ═════
-  function exportar() {
-    var dados = JSON.stringify({ app: 'guarda-roupa', versao: 1, exportadoEm: new Date().toISOString(), pecas: estado.pecas }, null, 2);
-    var url = URL.createObjectURL(new Blob([dados], { type: 'application/json' }));
-    var a = document.createElement('a');
-    a.href = url; a.download = 'guarda-roupa-' + new Date().toISOString().slice(0, 10) + '.json';
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    ui.aviso = 'Backup exportado.';
-  }
-  function pecaValida(p) {
-    return p && typeof p.id === 'string' && typeof p.nome === 'string' && nomeCat(p.categoria) !== p.categoria && Array.isArray(p.estacoes);
-  }
-  $('arquivo').addEventListener('change', function () {
-    var f = this.files && this.files[0];
-    if (!f) return;
-    var leitor = new FileReader();
-    leitor.onload = function () {
-      try {
-        var dados = JSON.parse(leitor.result);
-        var pecas = Array.isArray(dados) ? dados : dados.pecas;
-        if (!Array.isArray(pecas) || !pecas.every(pecaValida)) throw new Error();
-        estado = { semente: idsPadrao(), versao: VERSAO, pecas: pecas.map(function (p) {
-          var estampa = nomeEstampa(p.estampa) !== 'Liso' ? p.estampa : 'liso';
-          return { id: p.id, nome: p.nome, categoria: p.categoria, cor: corValida(p.cor) ? p.cor : '#8A8D91',
-            estampa: estampa, cor2: estampa !== 'liso' && corValida(p.cor2) ? p.cor2 : '', qtd: qtdValida(p.qtd),
-            estacoes: p.estacoes.filter(function (e) { return TODAS.indexOf(e) > -1; }),
-            tem: 0, obs: p.obs ? String(p.obs) : '', link: linkValido(p.link) ? p.link : '' };
-        }) };
-        // backup antigo traz "tenho" (sim/não); o novo traz "tem"
-        estado.pecas.forEach(function (x, k) { var o = pecas[k]; x.tem = temValido(o.tem != null ? o.tem : (o.tenho ? x.qtd : 0), x.qtd); });
-        salvar(); ui.editando = null;
-        ui.aviso = 'Backup importado: ' + estado.pecas.length + ' peças.';
-      } catch (e) {
-        ui.aviso = 'Arquivo inválido: não é um backup do Guarda-roupa.';
-      }
-      render();
-    };
-    leitor.readAsText(f);
   });
 
   render();
