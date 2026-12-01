@@ -196,13 +196,13 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     ['bermuda-linho', 'Bermuda de linho off-white', 'bermuda', '#EFE8DA', ['verao']],
 
     ['blazer-marinho', 'Blazer marinho desestruturado', 'camada', '#1F2A44', ['meia', 'inverno']],
-    ['overshirt-oliva', 'Overshirt oliva', 'camada', '#5B6340', ['meia', 'inverno']],
+    ['overshirt-oliva', 'Overshirt cru', 'camada', '#D9CFBF', ['meia', 'inverno']], // v7: era oliva, repetia a Westfield
     ['jaqueta-jeans', 'Jaqueta jeans', 'camada', '#4F6A8F', ['meia', 'inverno']],
     ['moletom-cinza', 'Moletom cinza', 'camada', '#A3A5A8', ['meia', 'inverno']],
     ['bomber-leve', 'Bomber jacket leve', 'camada', '#2A3550', ['inverno']],
 
     ['short-banho-marinho', 'Short de banho marinho', 'praia', '#1F2A44', ['verao']],
-    ['short-banho-estampado', 'Short de banho estampado', 'praia', '#7FA3CF', ['verao']],
+    ['short-banho-estampado', 'Short de banho estampado', 'praia', '#7FA3CF', ['verao'], 1, { estampa: 'estampado', cor2: '#FFFFFF' }],
 
     ['terno-marinho', 'Terno marinho', 'social', '#1F2A44', TODAS],
 
@@ -219,7 +219,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     ['mochila-pasta', 'Mochila ou pasta', 'acessorio', '#4A2F1E', TODAS],
     ['oculos-sol', 'Óculos de sol', 'acessorio', '#3A3A3A', TODAS],
     ['cachecol', 'Cachecol', 'acessorio', '#8A8D91', ['inverno']],
-    ['gravata-marinho', 'Gravata marinho', 'acessorio', '#2A3550', TODAS],
+    ['gravata-marinho', 'Gravata marinho', 'acessorio', '#1F2A44', TODAS],
     ['gravata-vinho', 'Gravata vinho', 'acessorio', '#6E2233', TODAS],
 
     // Acrescentadas na v2 (entram também em guarda-roupas já salvos)
@@ -269,7 +269,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     'manga-longa': 2, 'polo-marinho': 2, 'regata': 2
   };
   var QTD_MAX = 20;
-  var VERSAO = 6;
+  var VERSAO = 7;
   function pecaPadrao(p) {
     var x = p[6] || {};
     var peca = { id: p[0], nome: p[1], categoria: p[2], cor: p[3], estampa: x.estampa || 'liso', cor2: x.cor2 || '',
@@ -306,6 +306,15 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   }
   if ((estado.versao || 1) < 5) {
     estado.pecas.forEach(function (p) { if (p.qtd == null && QTD_PADRAO[p.id]) p.qtd = QTD_PADRAO[p.id]; });
+  }
+  if ((estado.versao || 1) < 7) {
+    // Ajustes de cor da cápsula; só mexe em peças que continuam como no padrão antigo
+    var over = acharPeca('overshirt-oliva');
+    if (over && over.nome === 'Overshirt oliva' && over.cor === '#5B6340' && !over.tem) { over.nome = 'Overshirt cru'; over.cor = '#D9CFBF'; }
+    var banho = acharPeca('short-banho-estampado');
+    if (banho && (!banho.estampa || banho.estampa === 'liso')) { banho.estampa = 'estampado'; banho.cor2 = '#FFFFFF'; }
+    var gravata = acharPeca('gravata-marinho');
+    if (gravata && gravata.cor === '#2A3550') gravata.cor = '#1F2A44';
   }
   estado.versao = VERSAO;
   estado.pecas.forEach(function (p) {
