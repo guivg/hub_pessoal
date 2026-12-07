@@ -305,10 +305,10 @@ body.travado{overflow:hidden}
     ['skipping', 'Skipping (joelho alto)', 'cardio', '', 40, 'r', 'c'],
     ['bear-crawl', 'Bear crawl', 'cardio', '', 20, 'm', 'c'],
     ['corda-naval', 'Corda naval', 'cardio', 'cordanaval', 30, 's', 'c'],
+    ['burpee', 'Burpee', 'cardio', '', 10, 'r', 'c'],
+    ['burpee-box', 'Burpee box jump over', 'cardio', 'caixa', 8, 'r', 'c'],
+    ['burpee-barra', 'Burpee sobre a barra', 'cardio', 'barra', 10, 'r', 'c'],
     // Corpo inteiro
-    ['burpee', 'Burpee', 'completo', '', 10, 'r', 'c'],
-    ['burpee-box', 'Burpee box jump over', 'completo', 'caixa', 8, 'r', 'c'],
-    ['burpee-barra', 'Burpee sobre a barra', 'completo', 'barra', 10, 'r', 'c'],
     ['thruster', 'Thruster', 'completo', 'barra', 10, 'r', 'c'],
     ['thruster-halter', 'Thruster com halteres', 'completo', 'halter', 12, 'r', 'c'],
     ['wall-ball', 'Wall ball', 'completo', 'medball', 15, 'r', 'c'],
@@ -612,7 +612,7 @@ body.travado{overflow:hidden}
   // formatos: { id: { ativo, peso (1 menos, 2 normal, 3 mais) } }
   // treino: { criado, minutos, blocos: [{ id, f (formato), min, v (variante), exs: [{ id, q (quantidade manual) }] }] }
   var CHAVE = 'treino:v1';
-  var VERSAO = 1;
+  var VERSAO = 2;
   var TEMPOS = [15, 20, 30, 40, 45, 60, 75, 90];
   function novoEstado() {
     return {
@@ -628,6 +628,10 @@ body.travado{overflow:hidden}
       if (e.semente.indexOf(r[0]) > -1) return;
       e.semente.push(r[0]);
       if (!e.exercicios.some(function (x) { return x.id === r[0]; })) e.exercicios.push(exPadrao(r));
+    });
+    // v2: burpees passam de "Corpo inteiro" para "Cardio" (só se você não mudou o padrão)
+    if ((e.versao || 1) < 2) e.exercicios.forEach(function (x) {
+      if (['burpee', 'burpee-box', 'burpee-barra'].indexOf(x.id) > -1 && x.padrao === 'completo') x.padrao = 'cardio';
     });
     var pads = PADROES.map(function (p) { return p.id; });
     e.exercicios.forEach(function (x) {
@@ -684,13 +688,13 @@ body.travado{overflow:hidden}
   // Cada bloco escolhe exercícios de padrões de movimento diferentes, priorizando os padrões
   // menos usados no treino: assim o treino inteiro cobre o corpo todo.
   // Regiões que todo treino precisa cobrir. "Corpo inteiro" (thruster, burpee, clean…) conta como
-  // inferiores + empurrar; os levantamentos que saem do chão puxando contam também como puxar.
+  // inferiores + empurrar (burpee é cardio); os levantamentos que saem do chão puxando contam também como puxar.
   var REGIOES = ['inf', 'emp', 'pux', 'core'];
   var REGIAO_PADRAO = { pernas: ['inf'], quadril: ['inf'], empurrar: ['emp'], puxar: ['pux'], core: ['core'], cardio: [], completo: ['inf', 'emp'] };
-  var PUXA_DO_CHAO = /clean|snatch|devil|man-maker|sandbag-ombro|burpee-barra/;
+  var PUXA_DO_CHAO = /clean|snatch|devil|man-maker|sandbag-ombro/;
   function regioesEx(ex) {
     var r = (REGIAO_PADRAO[ex.padrao] || []).slice();
-    if (ex.padrao === 'completo' && PUXA_DO_CHAO.test(ex.id) && !/burpee/.test(ex.id)) r.push('pux');
+    if (ex.padrao === 'completo' && PUXA_DO_CHAO.test(ex.id)) r.push('pux');
     return r;
   }
   function novoCtx(excetoBloco) {
