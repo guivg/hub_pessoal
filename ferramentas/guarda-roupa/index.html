@@ -83,6 +83,8 @@ textarea.campo{resize:vertical;min-height:3.5rem}
 .passo .botao:disabled{opacity:.4}
 .passo output{min-width:1.75rem;text-align:center;font-weight:600}
 .obs{display:block;color:var(--suave);font-size:.75rem;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+.texto{flex:1;min-width:0}
+.obs-dir{flex:0 1 auto;max-width:45%;margin-left:auto;text-align:right;color:var(--suave);font-size:.75rem;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 
 .rodape{margin-top:1.75rem;display:flex;flex-direction:column;align-items:flex-start;gap:.5rem}
 .aviso{min-height:1.25rem;margin:.25rem 0 0;font-size:.875rem;color:var(--folha)}
@@ -399,7 +401,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
     var html = '<li class="linha"><div class="peca">' + caixa(p) +
       '<button type="button" class="abrir" data-acao="editar" data-id="' + p.id + '" aria-expanded="' + (ui.editando === p.id) + '">' +
         amostra(p) +
-        '<span><span class="nome">' + esc(p.nome) + marcaQtd(p) + '</span>' + meta(p) + '</span></button>' +
+        '<span class="texto"><span class="nome">' + esc(p.nome) + marcaQtd(p) + '</span>' + meta(p) + '</span>' + obsDir(p) + '</button>' +
       botaoLink(p) + '</div>';
     if (ui.editando === p.id) html += editor(p);
     return html + '</li>';
@@ -408,6 +410,9 @@ textarea.campo{resize:vertical;min-height:3.5rem}
   function meta(p) {
     return '<span class="meta"><span class="tom">' + esc(textoCor(p)) + '</span> · ' + textoEstacoes(p.estacoes) + '</span>';
   }
+
+  // Observação curta à direita da linha (até 3 linhas; o texto inteiro fica no editor)
+  function obsDir(p) { return p.obs ? '<span class="obs-dir" title="' + esc(p.obs) + '">' + esc(p.obs) + '</span>' : ''; }
 
   function linkValido(u) { return /^https?:\/\/\S+$/i.test(u || ''); }
   function botaoLink(p) {
@@ -506,8 +511,7 @@ textarea.campo{resize:vertical;min-height:3.5rem}
         lista.map(function (p) {
           return '<li class="linha"><div class="peca">' + caixa(p) + '<div class="abrir" style="cursor:default">' +
             amostra(p) +
-            '<span><span class="nome">' + esc(p.nome) + marcaQtd(p) + '</span>' + meta(p) +
-            (p.obs ? '<span class="obs">' + esc(p.obs) + '</span>' : '') + '</span></div>' + botaoLink(p) +
+            '<span class="texto"><span class="nome">' + esc(p.nome) + marcaQtd(p) + '</span>' + meta(p) + '</span>' + obsDir(p) + '</div>' + botaoLink(p) +
             (p.qtd > 1 ? '<button type="button" class="mais" data-acao="mais1" data-id="' + p.id + '" aria-label="Comprei mais uma: ' + esc(p.nome) + '">+1</button>' : '') +
             '</div></li>';
         }).join('') + '</ul></div>';
