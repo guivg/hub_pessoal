@@ -10,7 +10,7 @@ Ferramentas pessoais em HTML estático, sem build e sem servidor, publicadas no 
 | Aulas de Tênis | `ferramentas/tenis/` | Aulas da semana (individual e dupla) e controle de reposições |
 | Mala de Viagem | `ferramentas/mala/` | Checklist da família por volume (malas, necessaires, bolsas), com etiquetas por tipo de viagem |
 | Guarda-roupa | `ferramentas/guarda-roupa/` | Peças da cápsula por categoria: o que tenho, o que falta e a lista de compras |
-| Treino | `ferramentas/treino/` | Monta treinos full body de CrossFit pelo tempo escolhido (EMOM, Tabata, escadas, AMRAP…), com base de exercícios editável e cronômetro |
+| Treino | `ferramentas/treino/` | Monta treinos full body de CrossFit pelo tempo escolhido (aquecimento + EMOM, Tabata, escadas, AMRAP…), com base de exercícios editável e cronômetro |
 
 ## Estrutura
 

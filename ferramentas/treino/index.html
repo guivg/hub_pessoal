@@ -686,14 +686,15 @@ body.travado{overflow:hidden}
   // Fica neste aparelho (localStorage) e, com o token conectado no Hub, num repositório privado do GitHub.
   // exercicios: [{ id, nome, padrao, equip[], reps (quantidade base), unid, mod, ativo, obs }]
   // formatos: { id: { ativo, peso (1 menos, 2 normal, 3 mais) } }
-  // treino: { criado, minutos, blocos: [{ id, f (formato), min, v (variante), exs: [{ id, q (quantidade manual) }] }] }
+  // aquecer: gerar aquecimento (dentro do tempo escolhido)
+  // treino: { criado, minutos, aquec (minutos de aquecimento, 0 = sem), blocos: [{ id, f (formato), min, v (variante), exs: [{ id, q (quantidade manual) }] }] }
   var CHAVE = 'treino:v1';
   var VERSAO = 2;
   var TEMPOS = [15, 20, 30, 40, 45, 60, 75, 90];
   function novoEstado() {
     return {
       versao: VERSAO, exercicios: BASE.map(exPadrao), semente: BASE.map(function (r) { return r[0]; }),
-      formatos: {}, equip: EQUIP.map(function (e) { return e[0]; }), minutos: 45, transicao: 2, treino: null, recentes: []
+      formatos: {}, equip: EQUIP.map(function (e) { return e[0]; }), minutos: 45, transicao: 2, aquecer: true, treino: null, recentes: []
     };
   }
   function migrar(e) {
@@ -724,6 +725,8 @@ body.travado{overflow:hidden}
     if (!(e.minutos >= 5)) e.minutos = 45;
     if (!(e.transicao >= 0)) e.transicao = 2;
     if (!Array.isArray(e.recentes)) e.recentes = [];
+    if (typeof e.aquecer !== 'boolean') e.aquecer = true;
+    if (e.treino && !(e.treino.aquec >= 0)) e.treino.aquec = 0;
     if (e.treino && !Array.isArray(e.treino.blocos)) e.treino = null;
     if (e.treino) e.treino.blocos = e.treino.blocos.filter(function (b) { return fmt(b.f) && Array.isArray(b.exs); });
     e.versao = VERSAO;
@@ -841,15 +844,15 @@ body.travado{overflow:hidden}
   function montar() {
     if (estado.treino) estado.recentes = idsDoTreino();
     estado.treino = null;
-    var melhor = null;
+    var melhor = null, aquec = estado.aquecer ? minAquec(estado.minutos) : 0;
     for (var tentativa = 0; tentativa < 40; tentativa++) {
-      var g = gerar(estado.minutos, estado.transicao);
+      var g = gerar(estado.minutos - aquec, estado.transicao);
       if (!melhor || g.cobertas > melhor.cobertas) melhor = g;
       if (g.cobertas === REGIOES.length) break;
     }
     // força pesada vai primeiro; chipper, por último
     melhor.blocos.sort(function (a, b) { return ordemBloco(a) - ordemBloco(b); });
-    estado.treino = { criado: Date.now(), minutos: estado.minutos, blocos: melhor.blocos };
+    estado.treino = { criado: Date.now(), minutos: estado.minutos, aquec: aquec, blocos: melhor.blocos };
   }
   function gerar(T, tr) {
     var nb = T < 12 ? 1 : clamp(Math.round((T + 2) / 14), 1, 6);
@@ -878,7 +881,75 @@ body.travado{overflow:hidden}
   }
   function totalTreino(t) {
     if (!t || !t.blocos.length) return 0;
-    return t.blocos.reduce(function (s, b) { return s + b.min; }, 0) + estado.transicao * (t.blocos.length - 1);
+    return (t.aquec || 0) + t.blocos.reduce(function (s, b) { return s + b.min; }, 0) + estado.transicao * (t.blocos.length - 1);
+  }
+
+  // ═════ Aquecimento ═════
+  // Montado a partir dos exercícios do treino (sem sorteio): cardio leve, mobilidade das
+  // articulações que o treino vai usar e rampa de carga / ensaio leve do primeiro bloco.
+  function minAquec(T) { return T < 15 ? 0 : T <= 30 ? 5 : 8; }
+  function etapasAquec(t) {
+    var A = (t && t.aquec) || 0;
+    if (!A) return [];
+    var exs = [];
+    t.blocos.forEach(function (b) { b.exs.forEach(function (e) { var ex = acharEx(e.id); if (ex) exs.push(ex); }); });
+    function tem(fn) { return exs.some(fn); }
+    function equipDoTreino(id) { return tem(function (ex) { return ex.equip.indexOf(id) > -1; }); }
+    var pernas = tem(function (ex) { return ex.padrao === 'pernas' || ex.padrao === 'completo'; });
+    var quadril = tem(function (ex) { return ex.padrao === 'quadril' || ex.padrao === 'completo'; });
+    var cima = tem(function (ex) { return ex.padrao === 'empurrar' || /snatch|jerk|press|overhead|thruster|ground|wall-ball/.test(ex.id); });
+    var empurrar = tem(function (ex) { return ex.padrao === 'empurrar'; });
+    var puxar = tem(function (ex) { return ex.padrao === 'puxar'; });
+    var core = tem(function (ex) { return ex.padrao === 'core'; });
+
+    // 1) cardio leve: de preferência o aparelho que o treino usa
+    var cardio = 'Polichinelo e corrida estacionária, leve';
+    var maquinas = [['remo', 'Remo leve'], ['bike', 'Air bike leve'], ['ski', 'SkiErg leve'], ['corda', 'Pular corda leve'], ['corrida', 'Trote leve']];
+    var noTreino = maquinas.filter(function (m) { return equipDoTreino(m[0]); });
+    var disponiveis = maquinas.filter(function (m) { return estado.equip.indexOf(m[0]) > -1; });
+    if (noTreino.length) cardio = noTreino[0][1]; else if (disponiveis.length) cardio = disponiveis[0][1];
+
+    // 2) mobilidade, na ordem do que o treino pede
+    var mob = ['Rotação de braços, punhos e quadril'];
+    if (pernas) mob.push('Agachamento profundo com pausa embaixo', 'Mobilidade de tornozelo (joelho à frente do pé)');
+    if (pernas || quadril) mob.push('Afundo com rotação de tronco (alternado)');
+    if (quadril) mob.push('Good morning sem peso + ponte de glúteo');
+    if (cima) mob.push('Passagem de ombro com elástico ou bastão');
+    if (empurrar) mob.push('Flexão escapular + prancha alta');
+    if (puxar) mob.push(estado.equip.indexOf('barrafixa') > -1 ? 'Pull-up escapular (pendurado, só as escápulas)' : 'Y-T-W leve, deitado');
+    if (core) mob.push('Dead bug lento');
+
+    // 3) rampa de carga no primeiro exercício com peso, ou ensaio leve do primeiro bloco
+    var final = null;
+    for (var i = 0; i < t.blocos.length && !final; i++) {
+      for (var k = 0; k < t.blocos[i].exs.length; k++) {
+        var ex = acharEx(t.blocos[i].exs[k].id);
+        if (ex && ex.equip.some(function (q) { return ['barra', 'halter', 'kb', 'sandbag'].indexOf(q) > -1; })) {
+          final = 'Rampa de carga: 3 séries curtas de ' + ex.nome + ', subindo até o peso do treino'; break;
+        }
+      }
+    }
+    if (!final && t.blocos[0]) final = 'Ensaio leve: ' + itens(t.blocos[0]).slice(0, 3).map(function (x) { return x.ex.nome; }).join(' + ');
+
+    var total = A * 60, sCardio = A >= 8 ? 120 : 90, sFinal = final ? (A >= 8 ? 120 : 60) : 0;
+    var resto = total - sCardio - sFinal;
+    var n = Math.max(1, Math.min(mob.length, Math.floor(resto / 30)));
+    mob = mob.slice(0, n);
+    var cada = Math.floor(resto / n / 5) * 5;
+    var etapas = [{ txt: cardio, s: sCardio }];
+    mob.forEach(function (m, j) { etapas.push({ txt: m, s: j === n - 1 ? resto - cada * (n - 1) : cada }); });
+    if (final) etapas.push({ txt: final, s: sFinal });
+    return etapas;
+  }
+  function durTxt(s) { return s < 60 ? s + 's' : mmss(s); }
+  function renderAquec(t) {
+    var et = etapasAquec(t);
+    return '<div class="cartao"><div class="bloco-topo"><span class="num">A</span><div class="bloco-cab">' +
+      '<div class="bloco-titulo">Aquecimento</div><div class="bloco-sub">Ritmo leve, preparando os movimentos de hoje.</div></div>' +
+      '<span class="tempo-bloco">' + t.aquec + ' min</span></div><ul class="exs">' +
+      et.map(function (e) { return '<li class="ex"><div class="ex-linha"><span class="ex-abrir"><span class="pre">' + durTxt(e.s) + '</span><span class="ex-nome">' + esc(e.txt) + '</span></span></div></li>'; }).join('') +
+      '</ul><div class="bloco-acoes"><button type="button" class="botao" data-acao="iniciar-aquec">&#9654; Iniciar</button>' +
+      '<button type="button" class="link perigo" data-acao="aq-remover">Tirar aquecimento</button></div></div>';
   }
 
   // Itens de um bloco, já com a quantidade (automática ou a que você digitou)
@@ -947,6 +1018,7 @@ body.travado{overflow:hidden}
   function renderTreino() {
     var h = '<div class="cartao"><span class="rot">Tempo de treino</span><div class="chips">' +
       TEMPOS.map(function (m) { return chip('tempo', m, m + ' min', estado.minutos === m); }).join('') + '</div>' +
+      '<div class="chips" style="margin-top:.625rem">' + chip('aquecer', '', 'Aquecimento' + (minAquec(estado.minutos) ? ' · ' + minAquec(estado.minutos) + ' min incluídos' : ' (só a partir de 15 min)'), estado.aquecer) + '</div>' +
       '<div class="linha-flex" style="margin-top:.75rem">' + passo('min5', 'Tempo', estado.minutos + ' min', '', estado.minutos <= 5, estado.minutos >= 120) +
       '<span class="linha-flex" style="gap:.5rem"><span class="dica">Descanso entre blocos</span>' + passo('trans', 'Descanso entre blocos', estado.transicao + ' min', '', estado.transicao <= 0, estado.transicao >= 5) + '</span></div>';
     var nEq = EQUIP.filter(function (e) { return estado.equip.indexOf(e[0]) > -1; }).length;
@@ -964,11 +1036,13 @@ body.travado{overflow:hidden}
       h += '<div class="resumo"><div><b>Treino de ' + total + ' min</b><p class="dica">' + t.blocos.length + (t.blocos.length === 1 ? ' bloco' : ' blocos') +
         (total !== estado.minutos ? ' · pedido: ' + estado.minutos + ' min' : '') + '</p></div>' +
         '<button type="button" class="botao cheio" data-acao="iniciar">&#9654; Iniciar treino</button></div>';
+      if (t.aquec) h += renderAquec(t);
       t.blocos.forEach(function (b, i) {
         if (i && estado.transicao) h += '<p class="pausa">Descanso ' + estado.transicao + ' min</p>';
         h += renderBloco(b, i);
       });
-      h += '<button type="button" class="link nova" data-acao="b-novo">+ Bloco</button>';
+      h += '<div class="acoes" style="margin-top:.25rem"><button type="button" class="link" data-acao="b-novo">+ Bloco</button>' +
+        (!t.aquec && minAquec(estado.minutos) ? '<button type="button" class="link" data-acao="aq-incluir">+ Aquecimento</button>' : '') + '</div>';
     }
     return h;
   }
@@ -1131,6 +1205,10 @@ body.travado{overflow:hidden}
       case 'equip-nenhum': estado.equip = []; break;
       case 'montar': montar(); ui.ex = null; break;
       case 'iniciar': abrirCrono(segsTreino(null)); return;
+      case 'iniciar-aquec': abrirCrono(segsTreino('aquec')); return;
+      case 'aquecer': estado.aquecer = !estado.aquecer; break;
+      case 'aq-remover': estado.treino.aquec = 0; break;
+      case 'aq-incluir': estado.treino.aquec = minAquec(estado.minutos); break;
       case 'iniciar-bloco': abrirCrono(segsTreino(b)); return;
       case 'b-min': mudarMin(b, parseInt(el.dataset.valor, 10)); foco = '[data-acao=b-min][data-b="' + b.id + '"][data-valor="' + el.dataset.valor + '"]'; break;
       case 'b-sortear': sortearBloco(b); ui.ex = null; break;
@@ -1233,14 +1311,18 @@ body.travado{overflow:hidden}
 
   // ═════ Cronômetro ═════
   function segsTreino(soBloco) {
-    var t = estado.treino, o = [];
+    var t = estado.treino, o = [], nBlocos = 0;
     if (!t) return o;
+    if (!soBloco || soBloco === 'aquec') etapasAquec(t).forEach(function (e, k, l) {
+      o.push(seg('t', 'Aquecimento · ' + (k + 1) + ' de ' + l.length, e.txt, e.s, { bloco: 'Aquecimento' }));
+    });
+    if (soBloco === 'aquec') t = { blocos: [] };
     t.blocos.forEach(function (b, i) {
       if (soBloco && b !== soBloco) return;
       var f = fmt(b.f), X = itens(b);
       if (!X.length) return;
       var titulo = 'Bloco ' + (i + 1) + ' · ' + f.titulo(b);
-      if (o.length && estado.transicao) o.push(seg('d', 'Descanso entre blocos', '', estado.transicao * 60, { bloco: 'Transição' }));
+      if (nBlocos++ && estado.transicao) o.push(seg('d', 'Descanso entre blocos', '', estado.transicao * 60, { bloco: 'Transição' }));
       f.segs(b, X).forEach(function (s) { s.bloco = titulo; o.push(s); });
     });
     if (o.length) o.unshift(seg('prep', 'Prepare-se', '', 10, { bloco: o[0].bloco }));
