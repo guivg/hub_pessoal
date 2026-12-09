@@ -36,6 +36,10 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
 .opcao.mini{font-size:.8125rem;min-height:1.875rem;padding:.25rem .625rem}
 .sub{margin-top:.75rem;padding:.125rem 0 .125rem .875rem;border-left:2px solid var(--folha)}
 .sub h3{font:600 .8125rem/1.3 var(--fonte);color:var(--suave);margin:0 0 .375rem}
+.sub h4{font:500 .75rem/1.3 var(--fonte);color:var(--suave);margin:.5rem 0 .25rem;text-transform:uppercase;letter-spacing:.04em}
+.sub-grupo{margin-bottom:.75rem}
+.sub-grupo-topo{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin:.25rem 0}
+.sub-grupo-topo strong{font-size:.8125rem;font-weight:600}
 
 .barra{
   position:fixed;left:0;right:0;bottom:0;z-index:5;
@@ -153,25 +157,78 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
 
   // Lista inicial. Depois de alterada na aba Opções, vale o que estiver salvo no navegador.
   var PADRAO = {
-    proteinas: ['Patinho moído','Carne de panela','Sobrecoxa desossada','Filé de frango','Filé de boi','Parmegiana','Frango em cubos','Estrogonofe de frango','Picadinho de filé de boi','Picadinho de filé de frango','Rosbife','Tilápia','Salmão','Moela','Medalhão de frango','Medalhão de boi','Patinho moído com cenoura e batata'],
+    proteinas: ['Patinho moído','Carne de panela','Sobrecoxa desossada','Filé grelhado','Parmegiana','Frango em cubos','Estrogonofe de frango','Picadinho','Rosbife','Peixe','Moela','Medalhão','Patinho moído com cenoura e batata'],
     saladas: ['Alface','Rúcula','Agrião','Espinafre','Couve fininha (crua)','Repolho fatiado','Tomate','Pepino','Cenoura ralada','Beterraba (cozida ou crua)','Cebola roxa fatiada','Rabanete fatiado','Palmito','Milho','Grão-de-bico cozido','Manga em cubos'],
-    acompanhamentos: ['Arroz branco','Arroz integral','Arroz à grega','Feijão carioca','Feijão preto','Lentilha','Mandioca cozida','Purê','Batata cozida','Batata sauté','Quinoa','Nhoque','Farofa temperada','Brócolis no vapor','Brócolis salteado','Arroz de brócolis','Couve refogada','Vagem refogada','Vagem com ovos','Vagem com cenoura','Aspargos grelhados','Couve-flor salteada','Repolho refogado','Berinjela com tomate','Abobrinha grelhada','Pimentão salteado','Chuchu refogado','Jiló refogado','Rabanete salteado','Cogumelos salteados','Quiabo refogado','Milho na manteiga','Legumes grelhados','Legumes assados'],
-    extras: ['Marinada de frango','Bife de boi temperado','Tabuleiro de peixe com legumes','Carne para ensopado temperada','Legumes fatiados para salteado','Kafta moldada crua','Tabuleiro de frango com batatas','Marinada de peixe','Feijoada completa','Tropeiro','Moqueca de peixe','Vaca atolada','Baião de dois','Galinhada','Fricassê de frango','Escondidinho de carne','Escondidinho de frango','Escondidinho de mandioca com carne seca'],
+    acompanhamentos: ['Arroz','Feijão','Lentilha','Mandioca cozida','Purê','Batata','Quinoa','Nhoque','Farofa temperada','Brócolis','Couve-flor','Refogados','Aspargos grelhados','Berinjela com tomate','Pimentão salteado','Rabanete salteado','Cogumelos salteados','Milho na manteiga','Legumes grelhados','Legumes assados'],
+    extras: ['Marinada de frango','Bife de boi temperado','Tabuleiro de peixe com legumes','Carne para ensopado temperada','Legumes fatiados para salteado','Kafta moldada crua','Tabuleiro de frango com batatas','Marinada de peixe','Feijoada completa','Tropeiro','Moqueca de peixe','Vaca atolada','Baião de dois','Galinhada','Fricassê de frango','Escondidinho'],
     preparacoes: ['Marinada de frango','Bifes temperados para passar','Lasanha montada'],
-    frutas: ['Abacaxi picado','Manga picada','Mamão picado','Melão picado','Melancia picada','Morango lavado','Uva lavada','Kiwi picado','Laranja descascada','Salada de frutas']
+    frutas: ['Frutas picadas','Frutas lavadas','Laranja descascada','Salada de frutas']
   };
 
-  // Itens de sub-seleção: ao marcar a opção, aparecem estes itens para escolher.
+  // Itens de sub-seleção, em grupos: ao marcar a opção, aparecem os grupos para escolher.
+  // Ex.: Escondidinho → Base (Mandioca…) e Recheio (Carne seca…).
   var PADRAO_SUBS = {
+    proteinas: {
+      'Filé grelhado': {Carne: ['Boi','Frango']},
+      'Medalhão': {Carne: ['Boi','Frango']},
+      'Picadinho': {Carne: ['Boi','Frango']},
+      'Parmegiana': {Carne: ['Boi','Frango']},
+      'Peixe': {Peixe: ['Salmão','Tilápia'], Preparo: ['Assado','Grelhado','Ao molho']}
+    },
     acompanhamentos: {
-      'Legumes grelhados': ['Abobrinha','Berinjela','Pimentão','Cebola','Cenoura','Aspargos','Cogumelos','Tomate','Chuchu','Brócolis'],
-      'Legumes assados': ['Abóbora','Cenoura','Batata inglesa','Batata-doce','Beterraba','Cebola','Couve-flor','Brócolis','Pimentão','Abobrinha','Berinjela'],
-      'Purê': ['Abóbora','Batata-baroa','Batata-doce','Batata inglesa','Mandioca']
+      'Arroz': {Tipo: ['Branco','Integral','À grega','De brócolis']},
+      'Feijão': {Tipo: ['Carioca','Preto']},
+      'Batata': {Preparo: ['Cozida','Sauté','Rústica']},
+      'Brócolis': {Preparo: ['No vapor','Na manteiga','Salteado','Gratinado']},
+      'Couve-flor': {Preparo: ['No vapor','Salteada','Gratinada']},
+      'Refogados': {Legumes: ['Abobrinha','Chuchu','Couve','Jiló','Quiabo','Repolho','Vagem','Vagem com cenoura','Vagem com ovos']},
+      'Legumes grelhados': {Legumes: ['Abobrinha','Berinjela','Pimentão','Cebola','Cenoura','Aspargos','Cogumelos','Tomate','Chuchu','Brócolis']},
+      'Legumes assados': {Legumes: ['Abóbora','Cenoura','Batata inglesa','Batata-doce','Beterraba','Cebola','Couve-flor','Brócolis','Pimentão','Abobrinha','Berinjela'], Tempero: ['Alecrim e alho','Páprica','Ervas finas','Mel e mostarda']},
+      'Purê': {Base: ['Abóbora','Batata-baroa','Batata-doce','Batata inglesa','Couve-flor','Inhame','Mandioca']}
+    },
+    extras: {
+      'Escondidinho': {Base: ['Mandioca','Batata inglesa','Batata-doce','Batata-baroa','Abóbora','Couve-flor'], Recheio: ['Carne moída','Carne seca','Frango desfiado','Camarão','Linguiça']}
     },
     frutas: {
-      'Salada de frutas': ['Abacaxi','Manga','Mamão','Melão','Banana','Maçã','Morango','Uva','Kiwi','Laranja']
+      'Frutas picadas': {Frutas: ['Abacaxi','Kiwi','Mamão','Manga','Melancia','Melão']},
+      'Frutas lavadas': {Frutas: ['Morango','Uva']},
+      'Salada de frutas': {Frutas: ['Abacaxi','Manga','Mamão','Melão','Banana','Maçã','Morango','Uva','Kiwi','Laranja']}
     }
   };
+
+  // Consolidação de opções antigas soltas ("Filé de boi", "Purê de abóbora", "Escondidinho de frango"…)
+  // numa opção só com sub-seleção. de(nome) → {Grupo: item} ou null.
+  function mapa(m){ return function(n){ return m[n.toLowerCase()] || null; }; }
+  function cap(x){ return x.charAt(0).toUpperCase() + x.slice(1); }
+  function re(rx, grupo, fora){ return function(n){ var m = rx.exec(n); if(!m || (fora && fora.test(m[1]))) return null; var o = {}; o[grupo] = cap(m[1]); return o; }; }
+  var CONSOLIDAR = [
+    ['proteinas', 'Filé grelhado', mapa({'filé de boi':{Carne:'Boi'}, 'filé de frango':{Carne:'Frango'}})],
+    ['proteinas', 'Medalhão', mapa({'medalhão de boi':{Carne:'Boi'}, 'medalhão de frango':{Carne:'Frango'}})],
+    ['proteinas', 'Picadinho', mapa({'picadinho de filé de boi':{Carne:'Boi'}, 'picadinho de filé de frango':{Carne:'Frango'}, 'picadinho de boi':{Carne:'Boi'}, 'picadinho de frango':{Carne:'Frango'}})],
+    ['proteinas', 'Peixe', mapa({'tilápia':{Peixe:'Tilápia'}, 'salmão':{Peixe:'Salmão'}})],
+    ['acompanhamentos', 'Arroz', mapa({'arroz branco':{Tipo:'Branco'}, 'arroz integral':{Tipo:'Integral'}, 'arroz à grega':{Tipo:'À grega'}, 'arroz de brócolis':{Tipo:'De brócolis'}})],
+    ['acompanhamentos', 'Feijão', mapa({'feijão carioca':{Tipo:'Carioca'}, 'feijão preto':{Tipo:'Preto'}})],
+    ['acompanhamentos', 'Batata', mapa({'batata cozida':{Preparo:'Cozida'}, 'batata sauté':{Preparo:'Sauté'}, 'batata rústica':{Preparo:'Rústica'}})],
+    ['acompanhamentos', 'Brócolis', mapa({'brócolis no vapor':{Preparo:'No vapor'}, 'brócolis na manteiga':{Preparo:'Na manteiga'}, 'brócolis salteado':{Preparo:'Salteado'}, 'brócolis gratinado':{Preparo:'Gratinado'}})],
+    ['acompanhamentos', 'Couve-flor', mapa({'couve-flor no vapor':{Preparo:'No vapor'}, 'couve-flor salteada':{Preparo:'Salteada'}, 'couve-flor gratinada':{Preparo:'Gratinada'}})],
+    ['acompanhamentos', 'Refogados', function(n){
+      var m = /^vagem (com .+)$/i.exec(n); if(m) return {Legumes: 'Vagem ' + m[1].toLowerCase()};
+      return re(/^(.+) refogad[ao]s?$/i, 'Legumes')(n);
+    }],
+    ['acompanhamentos', 'Purê', re(/^Purê de (.+)$/i, 'Base')],
+    ['acompanhamentos', 'Legumes assados', re(/^(.+) assad[ao]s?$/i, 'Legumes', /^legumes$/i)],
+    ['extras', 'Escondidinho', function(n){
+      var m = /^escondidinho de (.+?) com (.+)$/i.exec(n); if(m) return {Base: cap(m[1]), Recheio: cap(m[2])};
+      m = /^escondidinho de (.+)$/i.exec(n); if(!m) return null;
+      var r = {carne:'Carne moída', frango:'Frango desfiado'}[m[1].toLowerCase()] || cap(m[1]);
+      return {Recheio: r};
+    }],
+    ['frutas', 'Frutas picadas', re(/^(.+) picad[ao]s?$/i, 'Frutas')],
+    ['frutas', 'Frutas lavadas', re(/^(.+) lavad[ao]s?$/i, 'Frutas')]
+  ];
+  var VERSAO = 3;
+  // Nome do grupo para listas antigas, que eram uma lista só
+  var GRUPO_ANTIGO = {'Legumes assados':'Legumes', 'Legumes grelhados':'Legumes', 'Purê':'Base', 'Salada de frutas':'Frutas'};
 
   var CHAVE = 'meu-menu-v3';
   var CHAVE_ANTIGA = 'cozinha_estado_v4';
@@ -226,11 +283,20 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
       if(!Array.isArray(base.escolhas[c.id])) base.escolhas[c.id] = [];
       if(!base.subs[c.id] || typeof base.subs[c.id] !== 'object') base.subs[c.id] = {};
       if(!base.subEscolhas[c.id] || typeof base.subEscolhas[c.id] !== 'object') base.subEscolhas[c.id] = {};
+      // Listas antigas (uma lista só) viram um grupo
+      [base.subs[c.id], base.subEscolhas[c.id]].forEach(function(m){
+        Object.keys(m).forEach(function(nome){
+          var v = m[nome];
+          if(Array.isArray(v)){ var g = {}; g[GRUPO_ANTIGO[nome] || 'Itens'] = v.slice(); m[nome] = g; }
+          else if(!v || typeof v !== 'object') delete m[nome];
+          else Object.keys(v).forEach(function(k){ if(!Array.isArray(v[k])) delete v[k]; });
+        });
+      });
       // Primeira vez com sub-seleção: traz os itens padrão das opções que existem.
       if(subsNovos){
         var p = PADRAO_SUBS[c.id] || {};
         Object.keys(p).forEach(function(nome){
-          if(base.opcoes[c.id].indexOf(nome) > -1) base.subs[c.id][nome] = p[nome].slice();
+          if(base.opcoes[c.id].indexOf(nome) > -1) base.subs[c.id][nome] = JSON.parse(JSON.stringify(p[nome]));
         });
       }
     });
@@ -241,67 +307,90 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
     ordenar(base);
     return base;
   }
-  // v2: purês viram "Purê" com sub-seleção; "X assada(o)" vira item de "Legumes assados".
-  // Também repõe os itens padrão de sub-seleção que se perderam na mudança para o hub.
+  // v2/v3: opções soltas viram uma opção com sub-seleção em grupos (ver CONSOLIDAR) e
+  // as opções com sub-seleção ganham os grupos e itens padrão que ainda não têm.
   function migrar(base){
-    if((base.versao || 0) >= 2) return;
-    var cat = 'acompanhamentos';
-    var op = base.opcoes[cat], subs = base.subs[cat], esc = base.escolhas[cat], subEscs = base.subEscolhas[cat];
-    function juntar(alvo, nome, itens){
-      if(op.indexOf(alvo) < 0) op.push(alvo);
-      var lista = subs[alvo] || [];
-      itens.concat((PADRAO_SUBS[cat] || {})[alvo] || []).forEach(function(i){
-        if(!lista.some(function(x){ return x.toLowerCase() === i.toLowerCase(); })) lista.push(i);
-      });
-      subs[alvo] = lista;
+    if((base.versao || 0) >= VERSAO) return;
+    function temItem(lista, i){ return lista.some(function(x){ return x.toLowerCase() === i.toLowerCase(); }); }
+    function porNoGrupo(m, alvo, g, item){
+      if(!m[alvo]) m[alvo] = {};
+      if(!Array.isArray(m[alvo][g])) m[alvo][g] = [];
+      if(!temItem(m[alvo][g], item)) m[alvo][g].push(item);
     }
-    function consolidar(alvo, extrair){
-      var achados = [];
+    CONSOLIDAR.forEach(function(regra){
+      var cat = regra[0], alvo = regra[1], de = regra[2];
+      var op = base.opcoes[cat], subs = base.subs[cat], esc = base.escolhas[cat], subEscs = base.subEscolhas[cat];
+      var achou = false;
       op.slice().forEach(function(n){
         if(n === alvo) return;
-        var item = extrair(n);
-        if(!item) return;
-        item = item.charAt(0).toUpperCase() + item.slice(1);
-        achados.push(item);
+        var r = de(n);
+        if(!r) return;
+        achou = true;
         op.splice(op.indexOf(n), 1);
-        var i = esc.indexOf(n);
-        if(i > -1){
-          esc.splice(i, 1);
-          if(esc.indexOf(alvo) < 0) esc.push(alvo);
-          if(!Array.isArray(subEscs[alvo])) subEscs[alvo] = [];
-          if(subEscs[alvo].indexOf(item) < 0) subEscs[alvo].push(item);
-        }
+        var escolhido = esc.indexOf(n) > -1;
+        if(escolhido){ esc.splice(esc.indexOf(n), 1); if(esc.indexOf(alvo) < 0) esc.push(alvo); }
+        Object.keys(r).forEach(function(g){
+          porNoGrupo(subs, alvo, g, r[g]);
+          if(escolhido) porNoGrupo(subEscs, alvo, g, r[g]);
+        });
         delete subs[n]; delete subEscs[n];
       });
-      juntar(alvo, alvo, achados);
-    }
-    consolidar('Purê', function(n){ var m = /^Purê de (.+)$/i.exec(n); return m && m[1]; });
-    consolidar('Legumes assados', function(n){ var m = /^(.+) assad[ao]s?$/i.exec(n); return m && !/^legumes$/i.test(m[1]) && m[1]; });
-    if(op.indexOf('Legumes grelhados') > -1 && !(subs['Legumes grelhados'] || []).length){
-      subs['Legumes grelhados'] = PADRAO_SUBS[cat]['Legumes grelhados'].slice();
-    }
-    base.versao = 2;
+      if(achou && op.indexOf(alvo) < 0) op.push(alvo);
+    });
+    // Grupos e itens padrão para as opções que existem (sem tirar nada do que você mudou)
+    CATS.forEach(function(c){
+      var p = PADRAO_SUBS[c.id] || {}, subs = base.subs[c.id];
+      Object.keys(p).forEach(function(nome){
+        if(base.opcoes[c.id].indexOf(nome) < 0) return;
+        var atual = subs[nome] || {}, novo = {};
+        Object.keys(p[nome]).forEach(function(g){
+          novo[g] = (atual[g] || []).slice();
+          p[nome][g].forEach(function(i){ if(!temItem(novo[g], i)) novo[g].push(i); });
+        });
+        Object.keys(atual).forEach(function(g){
+          if(novo[g]) return;
+          // grupo genérico antigo cujos itens já estão nos grupos padrão: some
+          var resto = atual[g].filter(function(i){ return !Object.keys(novo).some(function(k){ return temItem(novo[k], i); }); });
+          if(resto.length) novo[g] = resto;
+        });
+        subs[nome] = novo;
+      });
+    });
+    base.versao = VERSAO;
   }
   function compara(x, y){ return x.localeCompare(y, 'pt-BR', {sensitivity:'base'}); }
   function ordenar(e){
     CATS.forEach(function(c){
       e.opcoes[c.id].sort(compara);
-      Object.keys(e.subs[c.id]).forEach(function(k){ e.subs[c.id][k].sort(compara); });
+      Object.keys(e.subs[c.id]).forEach(function(k){
+        var gs = e.subs[c.id][k];
+        Object.keys(gs).forEach(function(g){ gs[g].sort(compara); });
+      });
     });
   }
-  function subsDe(cat, nome){ return estado.subs[cat][nome] || []; }
-  function subEsc(cat, nome){
+  // subs[cat][nome] = {Grupo: [itens]}; subEscolhas[cat][nome] = {Grupo: [itens escolhidos]}
+  function gruposDe(cat, nome){ return estado.subs[cat][nome] || {}; }
+  function nomesGrupos(cat, nome){ var g = gruposDe(cat, nome); return Object.keys(g).filter(function(k){ return g[k].length; }); }
+  function qtdItens(cat, nome){ var g = gruposDe(cat, nome); return Object.keys(g).reduce(function(s, k){ return s + g[k].length; }, 0); }
+  function subEsc(cat, nome, grupo){
     var m = estado.subEscolhas[cat];
-    if(!Array.isArray(m[nome])) m[nome] = [];
-    return m[nome];
+    if(!m[nome] || typeof m[nome] !== 'object' || Array.isArray(m[nome])) m[nome] = {};
+    if(!Array.isArray(m[nome][grupo])) m[nome][grupo] = [];
+    return m[nome][grupo];
+  }
+  function escolhidosNoGrupo(cat, nome, grupo){
+    var esc = ((estado.subEscolhas[cat][nome] || {})[grupo]) || [];
+    return (gruposDe(cat, nome)[grupo] || []).filter(function(s){ return esc.indexOf(s) > -1; });
   }
   function subsEscolhidos(cat, nome){
-    var esc = subEsc(cat, nome);
-    return subsDe(cat, nome).filter(function(s){ return esc.indexOf(s) > -1; });
+    return nomesGrupos(cat, nome).map(function(g){ return {g: g, itens: escolhidosNoGrupo(cat, nome, g)}; })
+      .filter(function(x){ return x.itens.length; });
   }
   function rotulo(cat, nome){
     var s = subsEscolhidos(cat, nome);
-    return s.length ? nome + ' (' + s.join(', ') + ')' : nome;
+    if(!s.length) return nome;
+    if(nomesGrupos(cat, nome).length === 1) return nome + ' (' + s[0].itens.join(', ') + ')';
+    return nome + ' (' + s.map(function(x){ return x.g.toLowerCase() + ': ' + x.itens.join(', '); }).join('; ') + ')';
   }
   function gravarLocal(){
     ordenar(estado);
@@ -343,7 +432,7 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
         var caixa = el('div', {'class':'opcoes'});
         estado.opcoes[c.id].forEach(function(nome){
           var marcado = estado.escolhas[c.id].indexOf(nome) > -1;
-          var nSub = marcado ? subsEscolhidos(c.id, nome).length : 0;
+          var nSub = marcado ? subsEscolhidos(c.id, nome).reduce(function(t, x){ return t + x.itens.length; }, 0) : 0;
           var bt = el('button', {'type':'button','class':'opcao','aria-pressed': String(marcado)}, nome + (nSub ? ' · ' + nSub : ''));
           bt.addEventListener('click', function(){
             var i = estado.escolhas[c.id].indexOf(nome);
@@ -356,23 +445,26 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
 
         // Sub-seleção das opções marcadas que têm itens
         escolhidasEmOrdem(c).forEach(function(nome){
-          var itens = subsDe(c.id, nome);
-          if(!itens.length) return;
+          var grupos = nomesGrupos(c.id, nome);
+          if(!grupos.length) return;
           var sub = el('div', {'class':'sub'});
-          sub.appendChild(el('h3', null, nome + ': quais?'));
-          var cx = el('div', {'class':'opcoes'});
-          itens.forEach(function(item){
-            var esc = subEsc(c.id, nome);
-            var bt = el('button', {'type':'button','class':'opcao mini','aria-pressed': String(esc.indexOf(item) > -1)}, item);
-            bt.addEventListener('click', function(){
-              var lista = subEsc(c.id, nome);
-              var i = lista.indexOf(item);
-              if(i > -1) lista.splice(i,1); else lista.push(item);
-              salvar(); desenharEscolher();
+          sub.appendChild(el('h3', null, nome + (grupos.length === 1 ? ': ' + grupos[0].toLowerCase() : '')));
+          grupos.forEach(function(g){
+            if(grupos.length > 1) sub.appendChild(el('h4', null, g));
+            var cx = el('div', {'class':'opcoes'});
+            gruposDe(c.id, nome)[g].forEach(function(item){
+              var esc = escolhidosNoGrupo(c.id, nome, g);
+              var bt = el('button', {'type':'button','class':'opcao mini','aria-pressed': String(esc.indexOf(item) > -1)}, item);
+              bt.addEventListener('click', function(){
+                var lista = subEsc(c.id, nome, g);
+                var i = lista.indexOf(item);
+                if(i > -1) lista.splice(i,1); else lista.push(item);
+                salvar(); desenharEscolher();
+              });
+              cx.appendChild(bt);
             });
-            cx.appendChild(bt);
+            sub.appendChild(cx);
           });
-          sub.appendChild(cx);
           grupo.appendChild(sub);
         });
       }
@@ -495,48 +587,76 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
   var editando = null;
   var abertoSub = null;
 
-  // Painel para editar os itens de sub-seleção de uma opção
+  // Painel para editar os grupos e itens de sub-seleção de uma opção
+  var focoSub = null;
   function painelSub(c, nome){
     var li = el('li', {'class':'sub-ed'});
-    var itens = subsDe(c.id, nome);
-    li.appendChild(el('p', {'class':'dica'}, itens.length
-      ? 'Ao marcar "' + nome + '", você escolhe entre estes itens:'
-      : 'Adicione itens para escolher quais entram em "' + nome + '".'));
-    if(itens.length){
-      var ul = el('ul', {'class':'sub-lista'});
-      itens.forEach(function(item){
-        var l = el('li');
-        l.appendChild(el('span', null, item));
-        var r = el('button', {'type':'button','class':'remover','aria-label':'Remover ' + item}, 'Remover');
-        r.addEventListener('click', function(){
-          estado.subs[c.id][nome] = subsDe(c.id, nome).filter(function(x){ return x !== item; });
-          if(!estado.subs[c.id][nome].length) delete estado.subs[c.id][nome];
-          var esc = subEsc(c.id, nome), i = esc.indexOf(item);
-          if(i > -1) esc.splice(i,1);
-          salvar(); desenharOpcoes(null, true);
-        });
-        l.appendChild(r);
-        ul.appendChild(l);
-      });
-      li.appendChild(ul);
-    }
-    var linha = el('div', {'class':'novo'});
-    var campo = el('input', {'type':'text','id':'novo-sub','placeholder':'Novo item','aria-label':'Novo item em ' + nome,'maxlength':'60','autocomplete':'off'});
-    var add = el('button', {'type':'button','class':'botao cheio'}, 'Adicionar');
-    function adicionar(){
-      var item = campo.value.trim().replace(/\s+/g,' ');
-      if(!item){ campo.focus(); return; }
-      var lista = subsDe(c.id, nome);
-      if(lista.some(function(x){ return x.toLowerCase() === item.toLowerCase(); })){
-        campo.value = ''; campo.setAttribute('placeholder','Esse item já existe'); campo.focus(); return;
+    var grupos = gruposDe(c.id, nome), nomes = Object.keys(grupos);
+    li.appendChild(el('p', {'class':'dica'}, nomes.length
+      ? 'Ao marcar "' + nome + '", você escolhe os itens de cada grupo:'
+      : 'Crie um grupo (ex.: Base, Recheio, Preparo) para escolher o que entra em "' + nome + '".'));
+    function campoNovo(id, rotuloAria, ph, fazer){
+      var linha = el('div', {'class':'novo'});
+      var campo = el('input', {'type':'text','id':id,'placeholder':ph,'aria-label':rotuloAria,'maxlength':'60','autocomplete':'off'});
+      var add = el('button', {'type':'button','class':'botao cheio'}, 'Adicionar');
+      function ir(){
+        var v = campo.value.trim().replace(/\s+/g,' ');
+        if(!v){ campo.focus(); return; }
+        if(fazer(v) === false){ campo.value = ''; campo.setAttribute('placeholder','Já existe'); campo.focus(); }
       }
-      estado.subs[c.id][nome] = lista.concat([item]);
-      salvar(); desenharOpcoes(null, true);
+      add.addEventListener('click', ir);
+      campo.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); ir(); } });
+      linha.appendChild(campo); linha.appendChild(add);
+      return linha;
     }
-    add.addEventListener('click', adicionar);
-    campo.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); adicionar(); } });
-    linha.appendChild(campo); linha.appendChild(add);
-    li.appendChild(linha);
+    nomes.forEach(function(g, gi){
+      var bloco = el('div', {'class':'sub-grupo'});
+      var topo = el('div', {'class':'sub-grupo-topo'});
+      topo.appendChild(el('strong', null, g));
+      var rg = el('button', {'type':'button','class':'remover','aria-label':'Remover grupo ' + g}, 'Remover grupo');
+      rg.addEventListener('click', function(){
+        delete estado.subs[c.id][nome][g];
+        var se = estado.subEscolhas[c.id][nome]; if(se) delete se[g];
+        if(!Object.keys(estado.subs[c.id][nome]).length) delete estado.subs[c.id][nome];
+        salvar(); desenharOpcoes();
+      });
+      topo.appendChild(rg);
+      bloco.appendChild(topo);
+      var itens = grupos[g];
+      if(itens.length){
+        var ul = el('ul', {'class':'sub-lista'});
+        itens.forEach(function(item){
+          var l = el('li');
+          l.appendChild(el('span', null, item));
+          var r = el('button', {'type':'button','class':'remover','aria-label':'Remover ' + item}, 'Remover');
+          r.addEventListener('click', function(){
+            estado.subs[c.id][nome][g] = itens.filter(function(x){ return x !== item; });
+            var esc = subEsc(c.id, nome, g), i = esc.indexOf(item);
+            if(i > -1) esc.splice(i,1);
+            focoSub = 'novo-sub-' + gi;
+            salvar(); desenharOpcoes();
+          });
+          l.appendChild(r);
+          ul.appendChild(l);
+        });
+        bloco.appendChild(ul);
+      }
+      bloco.appendChild(campoNovo('novo-sub-' + gi, 'Novo item em ' + g, 'Novo item em ' + g.toLowerCase(), function(item){
+        if(itens.some(function(x){ return x.toLowerCase() === item.toLowerCase(); })) return false;
+        estado.subs[c.id][nome][g] = itens.concat([item]);
+        focoSub = 'novo-sub-' + gi;
+        salvar(); desenharOpcoes();
+      }));
+      li.appendChild(bloco);
+    });
+    li.appendChild(campoNovo('novo-grupo', 'Novo grupo em ' + nome, 'Novo grupo (ex.: Base, Recheio)', function(g){
+      var atual = estado.subs[c.id][nome] || {};
+      if(Object.keys(atual).some(function(x){ return x.toLowerCase() === g.toLowerCase(); })) return false;
+      atual[g] = [];
+      estado.subs[c.id][nome] = atual;
+      focoSub = 'novo-sub-' + (Object.keys(atual).length - 1);
+      salvar(); desenharOpcoes();
+    }));
     return li;
   }
 
@@ -587,7 +707,7 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
         }
         var aberto = abertoSub && abertoSub.cat === c.id && abertoSub.nome === nome;
         var nomeEl = el('span', null, nome);
-        var qtd = subsDe(c.id, nome).length;
+        var qtd = qtdItens(c.id, nome);
         if(qtd) nomeEl.appendChild(el('span', {'class':'qtd-sub'}, qtd + (qtd === 1 ? ' item' : ' itens')));
         li.appendChild(nomeEl);
         var acoesItem = el('span', {'class':'acoes-item'});
@@ -636,7 +756,8 @@ h2{font:600 .9375rem/1.3 var(--fonte);margin:0}
     });
 
     if(focarEm){ var f = document.getElementById('novo-' + focarEm); if(f) f.focus(); }
-    if(focarSub){ var fs = document.getElementById('novo-sub'); if(fs) fs.focus(); }
+    if(focarSub || focoSub){ var fs = document.getElementById(focoSub || 'novo-sub-0') || document.getElementById('novo-grupo'); if(fs) fs.focus(); }
+    focoSub = null;
     if(campoFoco){ campoFoco.focus(); campoFoco.select(); }
   }
 

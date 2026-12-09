@@ -475,6 +475,26 @@ body.travado{overflow:hidden}
       segs: forTime
     };
   }
+  // 21-15-9 e variações: cap = time cap sugerido (min) com 2–3 exercícios
+  var CONTAGEM = [
+    { seq: [9, 6, 3], cap: 5 },
+    { seq: [12, 9, 6], cap: 7 },
+    { seq: [15, 12, 9], cap: 8 },
+    { seq: [21, 15, 9], cap: 10 },
+    { seq: [9, 15, 21], cap: 10, obs: 'invertido: começa leve e termina pesado' },
+    { seq: [21, 18, 15, 12, 9, 6, 3], cap: 18, obs: 'descendo de 3 em 3' },
+    { seq: [30, 20, 10], cap: 13 },
+    { seq: [27, 21, 15, 9], cap: 15 },
+    { seq: [21, 15, 9, 15, 21], cap: 17, obs: 'desce e sobe de novo' },
+    { seq: [33, 27, 21, 15, 9], cap: 20 },
+    { seq: [50, 40, 30, 20, 10], cap: 25, obs: 'versão longa' }
+  ];
+  function contNome(c) { return c.seq.join('-'); }
+  function contQtd(ex, c) {
+    var k = Math.max.apply(null, c.seq) <= 30 ? fatorEscada(ex) : 1;
+    return c.seq.map(function (x) { return x * k; }).join('-') + (ex.unid === 'cal' ? ' cal' : '');
+  }
+  function contagem(b) { return CONTAGEM[b.v] || CONTAGEM[3]; }
   function rodadasRft(b) { return clamp(Math.round(b.min / 3.2 * 3 / Math.max(2, b.exs.length)), 2, 10); }
 
   var FORMATOS = [
@@ -560,6 +580,7 @@ body.travado{overflow:hidden}
     {
       id: 'intervalo', nome: 'Atividade + descanso', faixa: [8, 30], timer: 'int',
       desc: 'Circuito com tempo fixo de atividade e de descanso em cada exercício (40/20, 45/15, 30/30 ou 50/10).',
+      variantes: PARES.map(function (p) { return p[0] + 's / ' + p[1] + 's'; }),
       passo: function (b) { return b.exs.length; },
       minPara: function (b, n) { return Math.round(b.min / b.exs.length) * n; },
       ajustar: function (a, n, v) {
@@ -654,7 +675,26 @@ body.travado{overflow:hidden}
       sub: function (b) { return 'Time cap de ' + b.min + ' min.'; },
       segs: function (b, X) { return [seg('fortime', rodadasRft(b) + ' rounds · cap ' + b.min + ' min', rotulos(X), b.min * 60)]; }
     },
-    formatoEscada('21159', '21-15-9', [21, 15, 9], [6, 12], 'Três rodadas de 21, 15 e 9 reps de cada exercício, for time.', '21-15-9 for time'),
+    {
+      id: '21159', nome: '21-15-9 e variações', faixa: [5, 25], timer: 'ft', aceita: escadaOk,
+      desc: 'Rodadas de reps decrescentes, for time: 21-15-9, 15-12-9, 12-9-6, 9-6-3, 30-20-10, 27-21-15-9, 33-27-21-15-9, 50-40-30-20-10, invertido (9-15-21) e ida e volta (21-15-9-15-21). A variante segue o tempo do bloco.',
+      variantes: CONTAGEM.map(function (c) { return contNome(c) + (c.obs ? ' (' + c.obs + ')' : ''); }),
+      minVar: function (v) { return CONTAGEM[v].cap; }, vPadrao: 3,
+      ajustar: function (a, n, v) {
+        var min = clamp(a, 4, 30);
+        var ok = typeof v === 'number' && CONTAGEM[v] && min >= CONTAGEM[v].cap - 3 && min <= CONTAGEM[v].cap + 5;
+        if (!ok) {
+          var ops = CONTAGEM.map(function (c, i) { return { v: i, d: Math.abs(c.cap - min) + Math.random() * 2.5 }; });
+          ops.sort(function (x, y) { return x.d - y.d; });
+          v = ops[0].v;
+        }
+        return { min: min, v: v, n: nValido(n, 2, 3) ? n : rint(2, 3) };
+      },
+      qtd: function (ex, b) { return contQtd(ex, contagem(b)); },
+      titulo: function (b) { return contNome(contagem(b)) + ' for time'; },
+      sub: function (b) { var c = contagem(b); return (c.obs ? c.obs.charAt(0).toUpperCase() + c.obs.slice(1) + '. ' : '') + 'Todos os exercícios em cada rodada antes da próxima. Time cap de ' + b.min + ' min.'; },
+      segs: forTime
+    },
     formatoEscada('desce', 'Escada 10-9-8…1', SOBE.slice().reverse(), [10, 20], 'Escada descendente: 10 reps de cada, depois 9, 8… até 1.', '10-9-8…1 for time'),
     formatoEscada('sobe', 'Escada 1-2-3…10', SOBE, [10, 20], 'Escada crescente: 1 rep de cada, depois 2, 3… até 10.', '1-2-3…10 for time'),
     formatoEscada('piramide', 'Pirâmide', [2, 4, 6, 8, 10, 8, 6, 4, 2], [10, 20], 'Sobe e desce: 2-4-6-8-10-8-6-4-2 reps de cada exercício.', 'Pirâmide 2-4-6-8-10-8-6-4-2'),
@@ -1065,6 +1105,7 @@ body.travado{overflow:hidden}
       '<button type="button" class="botao" data-acao="iniciar-bloco"' + idb + '>&#9654; Iniciar</button>' +
       passo('b-min', 'Tempo do bloco', b.min + ' min', idb) +
       '<select class="campo mini" data-campo="formato"' + idb + ' aria-label="Formato">' + opts + '</select>' +
+      (f.variantes ? '<select class="campo mini" data-campo="variante"' + idb + ' aria-label="Variante">' + f.variantes.map(function (nm, k) { return '<option value="' + k + '"' + (k === (b.v == null ? f.vPadrao || 0 : b.v) ? ' selected' : '') + '>' + esc(nm) + '</option>'; }).join('') + '</select>' : '') +
       '<button type="button" class="link" data-acao="b-sortear"' + idb + '>Sortear exercícios</button>' +
       (podeN(b, b.exs.length + 1) ? '<button type="button" class="link" data-acao="b-mais-ex"' + idb + '>+ Exercício</button>' : '') +
       '<button type="button" class="link perigo" data-acao="b-excluir"' + idb + '>' + (ui.confirmar === 'b:' + b.id ? 'Confirmar exclusão?' : 'Excluir bloco') + '</button>' +
@@ -1294,6 +1335,7 @@ body.travado{overflow:hidden}
     if (!campo) return;
     var b = el.dataset.b ? acharBloco(el.dataset.b) : null, i = parseInt(el.dataset.i, 10);
     if (campo === 'formato' && b) { trocarFormato(b, el.value); ui.ex = null; salvar(); render(); return; }
+    if (campo === 'variante' && b) { var fv = fmt(b.f), v = parseInt(el.value, 10); encaixar(b, fv.ajustar(fv.minVar ? fv.minVar(v) : b.min, b.exs.length, v)); salvar(); render(); return; }
     if (campo === 'item-ex' && b) { b.exs[i] = { id: el.value, q: '' }; salvar(); render(); return; }
     if (campo === 'item-q' && b) { b.exs[i].q = el.value.trim(); salvar(); render(); return; }
     if (el.closest('[data-editor]')) { lerEditorEx(); if (campo === 'padrao') render(); }

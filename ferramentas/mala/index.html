@@ -422,7 +422,131 @@ details[open] .vol-nome::before{transform:rotate(90deg)}
     ['Mala — Aurora', 'Manta', 'Bolsa da Aurora', 'À mão'],
     ['Mala — Aurora', 'Fraldão', 'Bolsa da Aurora', 'À mão']
   ];
-  function modeloCompleto() { return aplicarMudancas(aplicarV4(aplicarLista(aplicarV2(modeloPadrao()), ACRESCIMOS_V3)), MUDANCAS_V5); }
+  // Necessaires por uso (v6): cada uma fica montada em casa e vai inteira para o lugar onde é usada
+  // (pia, box, bolsa…). Nomes começam com "Necessaire —" para ficarem juntas na lista.
+  var RENOMEAR_V6 = [
+    ['Higiene diária — adultos', 'Necessaire — Pia (adultos)'],
+    ['Banho — adultos', 'Necessaire — Banho (adultos)'],
+    ['Sol — família', 'Necessaire — Sol e repelente'],
+    ['Kit troca — Aurora', 'Necessaire — Troca (Aurora)'],
+    ['Banho e higiene — Aurora', 'Necessaire — Banho e cuidados (Aurora)'],
+    ['Farmacinha — adultos', 'Necessaire — Farmácia (adultos)'],
+    ['Farmacinha — Aurora', 'Necessaire — Farmácia (Aurora)']
+  ];
+  var MUDANCAS_V6 = [
+    ['Mochila de bordo', 'Carregadores', 'Necessaire — Eletrônicos', 'Cabos e carregadores'],
+    ['Família — casa e lazer', 'Extensão', 'Necessaire — Eletrônicos', 'Tomadas'],
+    ['Família — casa e lazer', 'Sacos para roupa suja', 'Necessaire — Lavanderia', 'Roupa suja'],
+    ['Família — casa e lazer', 'Saco a vácuo', 'Necessaire — Lavanderia', 'Compressão'],
+    ['Família — casa e lazer', 'Bomba para saco a vácuo', 'Necessaire — Lavanderia', 'Compressão'],
+    ['Necessaire — Farmácia (adultos)', 'Repelente', 'Necessaire — Sol e repelente', 'Adultos'],
+    ['Mala — Aurora', 'Luva', 'Mala — Aurora', 'Frio (zip)']
+  ];
+  var ACRESCIMOS_V6 = [
+    ['Documentos', 'Família', 'Carteirinhas do plano de saúde'],
+    ['Documentos', 'Família', 'Seguro viagem #internacional'],
+    ['Documentos', 'Família', 'Cópias digitais dos documentos'],
+    ['Documentos', 'Família', 'Contatos de emergência'],
+    ['Documentos', 'Família', 'Documento do carro (CRLV) #carro'],
+    ['Documentos', 'Aurora', 'Autorização de viagem (se for só com um dos pais)'],
+    ['Documentos', 'Aurora', 'Carteirinha de vacinação'],
+    ['Mochila de bordo', 'Leitura e conforto', 'Máscara de dormir #aviao'],
+    ['Mochila de bordo', 'Leitura e conforto', 'Protetor de ouvido #aviao'],
+    ['Mochila de bordo', 'Leitura e conforto', 'Casaco leve para o voo #aviao'],
+    ['Mochila de bordo', 'Kit de mão', 'Álcool em gel'],
+    ['Mochila de bordo', 'Kit de mão', 'Lenço de papel'],
+    ['Mochila de bordo', 'Kit de mão', 'Escova e pasta de dente de viagem #aviao'],
+    ['Mochila de bordo', 'Kit de mão', 'Saco zip para líquidos (até 100 ml) #aviao'],
+    ['Mochila de bordo', 'Lanches', 'Lanches para o trajeto'],
+    ['Mochila de bordo', 'Lanches', 'Garrafinhas de água'],
+    ['Necessaire — Eletrônicos', 'Cabos e carregadores', 'Cabos USB-C/Lightning'],
+    ['Necessaire — Eletrônicos', 'Cabos e carregadores', 'Carregador do notebook'],
+    ['Necessaire — Eletrônicos', 'Cabos e carregadores', 'Carregador do relógio'],
+    ['Necessaire — Eletrônicos', 'Cabos e carregadores', 'Carregador do Kindle'],
+    ['Necessaire — Eletrônicos', 'Cabos e carregadores', 'Power bank'],
+    ['Necessaire — Eletrônicos', 'Tomadas', 'Adaptador de tomada #internacional'],
+    ['Necessaire — Eletrônicos', 'Tomadas', 'Benjamim (T)'],
+    ['Necessaire — Eletrônicos', 'Bebê', 'Carregador do ruído branco'],
+    ['Necessaire — Eletrônicos', 'Bebê', 'Carregador da câmera'],
+    ['Necessaire — Pia (adultos)', 'Barba', 'Aparelho de barbear'],
+    ['Necessaire — Pia (adultos)', 'Barba', 'Espuma/gel de barbear'],
+    ['Necessaire — Pia (adultos)', 'Barba', 'Pós-barba'],
+    ['Necessaire — Pia (adultos)', 'Rosto', 'Hidratante facial'],
+    ['Necessaire — Pia (adultos)', 'Cabelo', 'Finalizador/pomada'],
+    ['Necessaire — Pia (adultos)', 'Cabelo', 'Elásticos e grampos'],
+    ['Necessaire — Pia (adultos)', 'Cuidados', 'Pinça'],
+    ['Necessaire — Pia (adultos)', 'Cuidados', 'Lixa de unha'],
+    ['Necessaire — Pia (adultos)', 'Cuidados', 'Absorventes'],
+    ['Necessaire — Banho (adultos)', 'Cabelo', 'Creme de pentear'],
+    ['Necessaire — Banho (adultos)', 'Corpo e rosto', 'Bucha'],
+    ['Necessaire — Banho (adultos)', 'Corpo e rosto', 'Lâmina de depilação'],
+    ['Necessaire — Maquiagem (Camila)', 'Maquiagem', 'Maquiagem do dia a dia'],
+    ['Necessaire — Maquiagem (Camila)', 'Maquiagem', 'Pincéis e esponjas'],
+    ['Necessaire — Maquiagem (Camila)', 'Maquiagem', 'Maquiagem para ocasião #formal'],
+    ['Necessaire — Maquiagem (Camila)', 'Pele', 'Demaquilante'],
+    ['Necessaire — Maquiagem (Camila)', 'Pele', 'Algodão'],
+    ['Necessaire — Maquiagem (Camila)', 'Pele', 'Skincare'],
+    ['Necessaire — Sol e repelente', 'Adultos', 'Pós-sol #praia'],
+    ['Necessaire — Sol e repelente', 'Aurora', 'Repelente infantil'],
+    ['Necessaire — Farmácia (adultos)', 'Se precisar', 'Descongestionante nasal'],
+    ['Necessaire — Farmácia (adultos)', 'Se precisar', 'Sais de reidratação'],
+    ['Necessaire — Farmácia (adultos)', 'Primeiros socorros', 'Termômetro'],
+    ['Necessaire — Farmácia (adultos)', 'Primeiros socorros', 'Antisséptico'],
+    ['Necessaire — Farmácia (adultos)', 'Primeiros socorros', 'Gaze e esparadrapo'],
+    ['Necessaire — Farmácia (adultos)', 'Primeiros socorros', 'Tesourinha'],
+    ['Necessaire — Farmácia (Aurora)', 'Se precisar', 'Sais de reidratação infantil'],
+    ['Necessaire — Farmácia (Aurora)', 'Acessórios', 'Aspirador nasal'],
+    ['Necessaire — Troca (Aurora)', 'Troca', 'Álcool em gel'],
+    ['Necessaire — Banho e cuidados (Aurora)', 'Banho', 'Esponja de banho'],
+    ['Necessaire — Banho e cuidados (Aurora)', 'Cuidados', 'Cortador de unha infantil'],
+    ['Necessaire — Lavanderia', 'Roupa suja', 'Sacos para calçados'],
+    ['Necessaire — Lavanderia', 'Roupa suja', 'Sacos zip extras'],
+    ['Necessaire — Lavanderia', 'Lavar na viagem', 'Tira-manchas'],
+    ['Necessaire — Lavanderia', 'Lavar na viagem', 'Prendedores'],
+    ['Mala — Guilherme', 'Roupas', 'Moletom #frio'],
+    ['Mala — Guilherme', 'Roupas', 'Jaqueta corta-vento'],
+    ['Mala — Guilherme', 'Frio (zip)', 'Segunda pele #frio'],
+    ['Mala — Guilherme', 'Acessórios (necessaire)', 'Óculos de sol'],
+    ['Mala — Guilherme', 'Acessórios (necessaire)', 'Boné'],
+    ['Mala — Camila', 'Roupas', 'Moletom #frio'],
+    ['Mala — Camila', 'Frio (zip)', 'Segunda pele #frio'],
+    ['Mala — Camila', 'Praia (zip)', 'Chapéu/viseira #praia'],
+    ['Mala — Aurora', 'Roupinhas', 'Casaquinho'],
+    ['Mala — Aurora', 'Frio (zip)', 'Macacão de frio #frio'],
+    ['Mala — Aurora', 'Frio (zip)', 'Meia-calça #frio'],
+    ['Mala — Aurora', 'Frio (zip)', 'Gorro #frio'],
+    ['Mala — Aurora', 'Banho', 'Toalha com capuz'],
+    ['Equipamentos — Aurora', 'Passeio e sono', 'Saco de dormir'],
+    ['Equipamentos — Aurora', 'Transporte', 'Cadeirinha do carro #carro'],
+    ['Equipamentos — Aurora', 'Segurança', 'Protetores de tomada'],
+    ['Família — casa e lazer', 'Praia', 'Toalhas de praia #praia'],
+    ['Família — casa e lazer', 'Praia', 'Bolsa de praia #praia'],
+    ['Família — casa e lazer', 'Praia', 'Cadeira de praia #praia'],
+    ['Família — casa e lazer', 'Praia', 'Guarda-sol #praia'],
+    ['Família — casa e lazer', 'Lazer', 'Baralho/jogos'],
+    ['Carro', 'Antes de sair', 'Pneus calibrados #carro !'],
+    ['Carro', 'Antes de sair', 'Tanque cheio #carro !'],
+    ['Carro', 'No carro', 'Tag de pedágio #carro'],
+    ['Carro', 'No carro', 'Carregador veicular #carro'],
+    ['Carro', 'No carro', 'Suporte de celular #carro'],
+    ['Carro', 'No carro', 'Saco de lixo #carro'],
+    ['Carro', 'No carro', 'Papel-toalha #carro'],
+    ['Casa', 'Antes de sair', 'Plantas regadas !'],
+    ['Casa', 'Antes de sair', 'Gás fechado !'],
+    ['Casa', 'Antes de sair', 'Registro de água fechado !'],
+    ['Casa', 'Antes de sair', 'Entregas e correspondência avisadas !']
+  ];
+  function aplicarV6(modelo) {
+    RENOMEAR_V6.forEach(function (r) {
+      var v = modelo.volumes.filter(function (x) { return x.nome === r[0]; })[0];
+      if (v && !modelo.volumes.some(function (x) { return x.nome === r[1]; })) v.nome = r[1];
+    });
+    aplicarMudancas(modelo, MUDANCAS_V6);
+    aplicarLista(modelo, ACRESCIMOS_V6);
+    modelo.volumes.forEach(function (v) { if (v.nome === 'Carro' && !v.tags.length) v.tags = ['carro']; });
+    return modelo;
+  }
+  function modeloCompleto() { return aplicarV6(aplicarMudancas(aplicarV4(aplicarLista(aplicarV2(modeloPadrao()), ACRESCIMOS_V3)), MUDANCAS_V5)); }
 
   // ═════ Estado (no aparelho e, com o token conectado no Hub, no GitHub) ═════
   // modelo: { volumes: [{ id, nome, tags[], categorias: [{ id, nome, itens: [{ id, nome, tags[], saida }] }] }] }
@@ -434,11 +558,12 @@ details[open] .vol-nome::before{transform:rotate(90deg)}
   // Ajusta dados salvos (deste aparelho ou do GitHub) ao formato atual
   function migrar(e) {
     if (!e || typeof e !== 'object') e = {};
-    if (!e.modelo) { e.modelo = modeloCompleto(); e.versao = 5; }
+    if (!e.modelo) { e.modelo = modeloCompleto(); e.versao = 6; }
     if ((e.versao || 1) < 2) { aplicarV2(e.modelo); e.versao = 2; }
     if (e.versao < 3) { aplicarLista(e.modelo, ACRESCIMOS_V3); e.versao = 3; }
     if (e.versao < 4) { aplicarV4(e.modelo); e.versao = 4; }
     if (e.versao < 5) { aplicarMudancas(e.modelo, MUDANCAS_V5); e.versao = 5; }
+    if (e.versao < 6) { aplicarV6(e.modelo); e.versao = 6; }
     e.modelo.volumes.forEach(function (v) { v.categorias.forEach(function (c) { c.itens.forEach(function (i) { delete i.opcional; }); }); });
     // Uma vez só: itens que entraram como "Não vai" pela antiga regra de opcional voltam a "vai"
     if (!e.semOpcional) {
