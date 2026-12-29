@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Ajudante</title>
+<link rel="icon" type="image/png" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Ajudante">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#F4F4F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151515" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../compartilhado/tema.css">
+<style>
+.tela[hidden]{display:none}
+h2{font:600 .9375rem/1.3 var(--fonte);margin:1.5rem 0 .5rem}
+.dica{color:var(--suave);font-size:.8125rem;margin:0 0 .75rem}
+.dias{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1rem}
+.dias button{border:1px solid var(--linha);background:var(--papel);border-radius:.75rem;padding:.625rem;font-weight:600;line-height:1.3}
+.dias span{display:block;font-weight:400;font-size:.8125rem;color:var(--suave)}
+.dias button[aria-pressed="true"]{background:var(--folha);border-color:var(--folha);color:var(--folha-tinta)}
+.dias button[aria-pressed="true"] span{color:inherit;opacity:.8}
+.lista{list-style:none;margin:0;padding:0;background:var(--papel);border:1px solid var(--linha);border-radius:.75rem}
+.lista>li{padding:.25rem .5rem .25rem 1rem}
+.lista>li+li{border-top:1px solid var(--linha)}
+.linha{display:flex;align-items:center;gap:.5rem;min-height:2.75rem}
+.nome{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}
+small{font-size:.8125rem;font-weight:400;color:var(--suave)}
+.nome small{display:block}
+.x{border:0;background:none;width:2.75rem;height:2.75rem;color:var(--suave);font-size:1.25rem;line-height:1;flex:none}
+.abrir{border:0;background:none;width:100%;text-align:left;padding:.375rem 0}
+.chips{display:flex;flex-wrap:wrap;gap:.375rem}
+.chip{border:1px solid var(--linha);background:var(--papel);border-radius:2rem;padding:.375rem .75rem;min-height:2.75rem;font-size:.875rem;font-weight:500;text-align:left}
+summary{color:var(--suave);font-size:.875rem;font-weight:500;padding:.75rem 0;cursor:pointer}
+.novo{display:flex;gap:.5rem;margin-top:.75rem}
+.novo button{flex:none}
+input,select{width:100%;min-width:0;background:var(--papel);border:1px solid var(--linha);border-radius:.5rem;padding:.4375rem .75rem;min-height:2.75rem}
+.botao{border:1px solid var(--linha);background:var(--papel);padding:.5rem 1rem;border-radius:.5rem;font-weight:600;font-size:.875rem;min-height:2.75rem}
+.botao.cheio{background:var(--folha);border-color:var(--folha);color:var(--folha-tinta)}
+.botao.perigo{color:var(--perigo);margin-left:auto}
+.quadrado{border:1px solid var(--linha);background:var(--papel);width:2.75rem;height:2.75rem;border-radius:.5rem;flex:none}
+.quadrado:disabled{opacity:.35;cursor:default}
+.acoes{display:grid;grid-template-columns:2fr 1fr;gap:.5rem;margin-top:1.5rem}
+.aviso{min-height:1.375rem;margin:.625rem 0 0;font-size:.875rem}
+.form{display:grid;gap:.625rem;padding:.25rem .5rem .75rem 0}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.campo{display:grid;gap:.25rem;font-size:.8125rem;color:var(--suave)}
+.campo input,.campo select{color:var(--tinta)}
+.fila{display:flex;gap:.5rem}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header class="topo">
+    <a class="voltar" href="../../">&larr; Hub</a>
+    <h1><svg viewBox="12 12 76 76" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width="4.5"/><path d="M39 52 H61 L67 71 H33 Z" fill="currentColor" opacity=".35"/><path d="M50 28 V50 M38 52 H62" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>Ajudante</h1>
+  </header>
+  <nav class="nav" aria-label="Seções">
+    <button type="button" data-tela="lista" aria-current="page">Lista</button>
+    <button type="button" data-tela="rotina">Rotina</button>
+  </nav>
+  <main>
+    <section class="tela" id="tela-lista">
+      <div id="dia"></div>
+      <p class="aviso" id="aviso" role="status"></p>
+    </section>
+    <section class="tela" id="tela-rotina" hidden></section>
+  </main>
+</div>
+<script src="../../compartilhado/sincronizacao.js"></script>
+<script>
+(function () {
+  'use strict';
+  var MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  var DIAS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+
+  // [id, nome, explicação, quando]
+  // quando: d1 | d2 | ambos | rodizio (uma por semana, no d2) | precisar (só se incluir)
+  var PADRAO = [
+    ['cama', 'Trocar e lavar a roupa de cama e as toalhas', '', 'd2'],
+    ['lavar', 'Lavar as roupas', 'Usar a secadora e estender as delicadas', 'd1'],
+    ['higienizar', 'Higienizar verduras e legumes', '', 'd1'],
+    ['cozinhar', 'Cozinhar', 'Seguir o cardápio', 'd1'],
+    ['frutas', 'Picar frutas', '', 'ambos'],
+    ['cozinha', 'Limpar a cozinha', '', 'ambos'],
+    ['banheiros', 'Limpar os 2 banheiros', '', 'd2'],
+    ['po', 'Tirar o pó dos quartos, da sala e da varanda', '', 'd2'],
+    ['geladeira', 'Limpar a geladeira', '', 'rodizio'],
+    ['vidros', 'Limpar os vidros', '', 'rodizio'],
+    ['forno', 'Limpar o forno e o micro-ondas', '', 'rodizio'],
+    ['armarios', 'Limpar os armários da cozinha', '', 'rodizio'],
+    ['chao', 'Aspirar e passar pano na casa', '', 'ambos'],
+    ['dobrar', 'Dobrar e guardar as roupas', '', 'ambos'],
+    ['passar', 'Passar roupa', '', 'precisar'],
+    ['calcados', 'Limpar calçados', '', 'precisar']
+  ];
+
+  // ── Dados ──
+  // visitas: { "AAAA-MM-DD": { marcas: {tarefa: true|false}, extras: [{id, nome}] } }
+  // marcas guarda só o que difere da rotina naquele dia.
+  var CHAVE = 'ajudante:v1', estado = null;
+  try { estado = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) {}
+  estado = normalizar(estado);
+  function normalizar(e) {
+    if (!e || typeof e !== 'object') e = {};
+    if (!Array.isArray(e.tarefas)) e.tarefas = PADRAO.map(function (p, i) { return { id: p[0], nome: p[1], detalhe: p[2], quando: p[3], ordem: i }; });
+    if (!e.dias) e.dias = { d1: 2, d2: 4 };
+    if (!e.visitas) e.visitas = {};
+    return e;
+  }
+  function gravarLocal() { try { localStorage.setItem(CHAVE, JSON.stringify(estado)); } catch (e) {} }
+  function salvar() { gravarLocal(); sync.alterado(); render(); }
+  var sync = HubSync.iniciar({
+    arquivo: 'ajudante.json',
+    ler: function () { return estado; },
+    migrar: normalizar,
+    aplicar: function (novo) {
+      estado = novo; gravarLocal();
+      var f = document.activeElement;
+      if (f && /^(INPUT|SELECT)$/.test(f.tagName)) return; // não atrapalha a digitação
+      render();
+    }
+  });
+
+  // ── Datas ──
+  function dois(n) { return (n < 10 ? '0' : '') + n; }
+  function iso(d) { return d.getFullYear() + '-' + dois(d.getMonth() + 1) + '-' + dois(d.getDate()); }
+  function deIso(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function curta(s) { var d = deIso(s); return d.getDate() + ' ' + MESES[d.getMonth()]; }
+  // Próxima visita de cada dia (hoje conta), a mais próxima primeiro
+  function visitas() {
+    return ['d1', 'd2'].map(function (d) {
+      var x = new Date(); x.setDate(x.getDate() + (estado.dias[d] - x.getDay() + 7) % 7);
+      return { dia: d, data: iso(x) };
+    }).sort(function (a, b) { return a.data < b.data ? -1 : 1; });
+  }
+  var escolhido = null;
+  function atual() {
+    var vs = visitas();
+    return vs.filter(function (v) { return v.dia === escolhido; })[0] || vs[0];
+  }
+
+  // ── Lista do dia ──
+  function novoId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function tarefas() { return estado.tarefas.slice().sort(function (a, b) { return a.ordem - b.ordem; }); }
+  function daVez(data) {
+    var r = tarefas().filter(function (t) { return t.quando === 'rodizio'; });
+    var semana = Math.floor(Math.round((deIso(data) - new Date(2024, 0, 1)) / 864e5) / 7);
+    return r.length ? r[semana % r.length].id : null;
+  }
+  function naRotina(t, v) {
+    if (t.quando === 'rodizio') return v.dia === 'd2' && daVez(v.data) === t.id;
+    return t.quando === 'ambos' || t.quando === v.dia;
+  }
+  function ajustes(v) { return estado.visitas[v.data] || { marcas: {}, extras: [] }; }
+  function vai(t, v) { var m = (ajustes(v).marcas || {})[t.id]; return typeof m === 'boolean' ? m : naRotina(t, v); }
+  function gravavel(v) {
+    var a = estado.visitas[v.data] || (estado.visitas[v.data] = {});
+    a.marcas = a.marcas || {}; a.extras = a.extras || [];
+    return a;
+  }
+  function marcar(t, v, valor) {
+    var m = gravavel(v).marcas;
+    if (naRotina(t, v) === valor) delete m[t.id]; else m[t.id] = valor;
+    salvar();
+  }
+  function ultimaVez(t, v) {
+    if (t.quando !== 'precisar') return '';
+    var d = Object.keys(estado.visitas).filter(function (k) { return k < v.data && (estado.visitas[k].marcas || {})[t.id]; }).sort().pop();
+    return d ? ' · última: ' + curta(d) : '';
+  }
+
+  // ── Elementos ──
+  function $(id) { return document.getElementById(id); }
+  function el(tag, props, filhos) {
+    var e = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) {
+      if (/^on/.test(k)) e[k] = props[k];
+      else if (props[k] !== false) e.setAttribute(k, props[k] === true ? '' : props[k]);
+    });
+    if (tag === 'button' && !props.type) e.type = 'button';
+    [].concat(filhos || []).forEach(function (f) { if (f) e.append(f); });
+    return e;
+  }
+  function campoNovo(id, rotulo, adicionar) {
+    var c = el('input', { id: id, type: 'text', placeholder: rotulo, 'aria-label': rotulo, maxlength: 120, autocomplete: 'off' });
+    return el('form', { 'class': 'novo', onsubmit: function (ev) {
+      ev.preventDefault();
+      if (c.value.trim()) adicionar(c.value.trim());
+    } }, [c, el('button', { 'class': 'botao', type: 'submit' }, 'Incluir')]);
+  }
+
+  // ── Tela Lista ──
+  function renderLista() {
+    var raiz = $('dia'), v = atual(); raiz.textContent = ''; $('aviso').textContent = '';
+    raiz.append(el('div', { 'class': 'dias', role: 'group', 'aria-label': 'Dia' }, visitas().map(function (x) {
+      return el('button', { 'aria-pressed': String(x.dia === v.dia), onclick: function () { escolhido = x.dia; render(); } }, [DIAS[estado.dias[x.dia]], el('span', {}, curta(x.data))]);
+    })));
+
+    function linha(x, tirar) {
+      return el('li', { 'class': 'linha' }, [
+        el('div', { 'class': 'nome' }, [x.nome, x.detalhe && el('small', {}, x.detalhe)]),
+        el('button', { 'class': 'x', 'aria-label': 'Tirar: ' + x.nome, onclick: tirar }, '×')
+      ]);
+    }
+    var linhas = tarefas().filter(function (t) { return vai(t, v); }).map(function (t) { return linha(t, function () { marcar(t, v, false); }); })
+      .concat((ajustes(v).extras || []).map(function (x) {
+        return linha(x, function () { var a = gravavel(v); a.extras = a.extras.filter(function (y) { return y.id !== x.id; }); salvar(); });
+      }));
+    raiz.append(linhas.length ? el('ul', { 'class': 'lista' }, linhas) : el('p', { 'class': 'dica' }, 'Nenhuma tarefa neste dia.'));
+
+    function chips(ts) {
+      return el('div', { 'class': 'chips' }, ts.map(function (t) {
+        var u = ultimaVez(t, v);
+        return el('button', { 'class': 'chip', onclick: function () { marcar(t, v, true); } }, ['+ ' + t.nome, u && el('small', {}, u)]);
+      }));
+    }
+    var fora = tarefas().filter(function (t) { return !vai(t, v); });
+    var precisar = fora.filter(function (t) { return t.quando === 'precisar'; });
+    var outras = fora.filter(function (t) { return t.quando !== 'precisar'; });
+    raiz.append(el('h2', {}, 'Incluir'), chips(precisar));
+    if (outras.length) raiz.append(el('details', {}, [el('summary', {}, 'Outras tarefas'), chips(outras)]));
+    raiz.append(
+      campoNovo('avulsa', 'Algo só para este dia', function (n) { gravavel(v).extras.push({ id: novoId(), nome: n }); salvar(); }),
+      el('div', { 'class': 'acoes' }, [
+        el('button', { 'class': 'botao cheio', onclick: function () { window.location.href = 'https://wa.me/?text=' + encodeURIComponent(texto(v)); } }, 'Enviar no WhatsApp'),
+        el('button', { 'class': 'botao', onclick: function () { copiar(texto(v)); } }, 'Copiar')
+      ]));
+  }
+  function texto(v) {
+    var d = deIso(v.data);
+    return ['*' + DIAS[d.getDay()] + ', ' + dois(d.getDate()) + '/' + dois(d.getMonth() + 1) + '*', '']
+      .concat(tarefas().filter(function (t) { return vai(t, v); }).concat(ajustes(v).extras || []).map(function (t, i) {
+        return (i + 1) + '. ' + t.nome + (t.detalhe ? ' (' + t.detalhe + ')' : '');
+      })).join('\n');
+  }
+  function copiar(t) {
+    function ok() { $('aviso').textContent = 'Lista copiada.'; }
+    function falhou() { $('aviso').textContent = 'Não foi possível copiar. Use o botão do WhatsApp.'; }
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, falhou); else falhou();
+  }
+
+  // ── Tela Rotina ──
+  var aberta = null, excluindo = false;
+  function escolha(opcoes, valor, mudar) {
+    var s = el('select', { onchange: function () { mudar(s.value); salvar(); } }, opcoes.map(function (o) { return el('option', { value: o[0] }, o[1]); }));
+    s.value = String(valor); return s;
+  }
+  function campo(rotulo, c) { return el('label', { 'class': 'campo' }, [rotulo, c]); }
+  function opcoesQuando() {
+    return [['d1', DIAS[estado.dias.d1]], ['d2', DIAS[estado.dias.d2]], ['ambos', 'Os dois dias'], ['rodizio', 'Rodízio, uma por semana'], ['precisar', 'Só quando precisar']];
+  }
+  function renderRotina() {
+    var raiz = $('tela-rotina'), ts = tarefas(); raiz.textContent = '';
+    raiz.append(el('p', { 'class': 'dica' }, 'O que se repete toda semana. Toque para mudar.'),
+      el('ul', { 'class': 'lista' }, ts.map(function (t, i) { return linhaRotina(t, ts[i - 1], ts[i + 1]); })),
+      campoNovo('nova-tarefa', 'Nova tarefa', function (n) {
+        aberta = novoId(); excluindo = false;
+        estado.tarefas.push({ id: aberta, nome: n, detalhe: '', quando: 'ambos', ordem: ts.length ? ts[ts.length - 1].ordem + 1 : 0 });
+        salvar();
+      }));
+    function mudarDia(d, o) { return function (x) { // dias iguais: troca um pelo outro
+      if (estado.dias[o] === +x) estado.dias[o] = estado.dias[d];
+      estado.dias[d] = +x;
+    }; }
+    var nomes = DIAS.map(function (n, i) { return [i, n]; });
+    raiz.append(el('h2', {}, 'Dias'), el('div', { 'class': 'par' }, [
+      campo('Primeiro', escolha(nomes, estado.dias.d1, mudarDia('d1', 'd2'))),
+      campo('Segundo', escolha(nomes, estado.dias.d2, mudarDia('d2', 'd1')))
+    ]));
+  }
+  function linhaRotina(t, antes, depois) {
+    var esta = aberta === t.id;
+    var quando = opcoesQuando().filter(function (o) { return o[0] === t.quando; })[0][1];
+    var li = el('li', {}, el('button', { 'class': 'linha abrir', 'aria-expanded': String(esta), onclick: function () { aberta = esta ? null : t.id; excluindo = false; render(); } },
+      el('span', { 'class': 'nome' }, [t.nome, el('small', {}, quando)])));
+    if (!esta) return li;
+    function textoDe(k) {
+      var c = el('input', { type: 'text', value: t[k], maxlength: 120, onchange: function () {
+        if (k === 'nome' && !c.value.trim()) { c.value = t.nome; return; }
+        t[k] = c.value.trim(); gravarLocal(); sync.alterado(); // sem redesenhar: o próximo toque não se perde
+      } });
+      return c;
+    }
+    function trocar(o) { return function () { var x = t.ordem; t.ordem = o.ordem; o.ordem = x; salvar(); }; }
+    li.append(el('div', { 'class': 'form' }, [
+      campo('Nome', textoDe('nome')),
+      campo('Explicação (opcional)', textoDe('detalhe')),
+      campo('Quando', escolha(opcoesQuando(), t.quando, function (x) { t.quando = x; })),
+      el('div', { 'class': 'fila' }, [
+        el('button', { 'class': 'quadrado', 'aria-label': 'Subir', disabled: !antes, onclick: antes ? trocar(antes) : null }, '↑'),
+        el('button', { 'class': 'quadrado', 'aria-label': 'Descer', disabled: !depois, onclick: depois ? trocar(depois) : null }, '↓'),
+        el('button', { 'class': 'botao perigo', onclick: function () {
+          if (!excluindo) { excluindo = true; render(); return; }
+          estado.tarefas = estado.tarefas.filter(function (x) { return x.id !== t.id; });
+          aberta = null; excluindo = false; salvar();
+        } }, excluindo ? 'Confirmar exclusão' : 'Excluir')
+      ])
+    ]));
+    return li;
+  }
+
+  // ── Navegação ──
+  function render() { if ($('tela-lista').hidden) renderRotina(); else renderLista(); }
+  document.querySelectorAll('.nav button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.nav button').forEach(function (o) { if (o === b) o.setAttribute('aria-current', 'page'); else o.removeAttribute('aria-current'); });
+      document.querySelectorAll('.tela').forEach(function (t) { t.hidden = t.id !== 'tela-' + b.dataset.tela; });
+      render();
+    });
+  });
+  // App retomado em outro dia: atualiza as datas
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && !/^(INPUT|SELECT)$/.test(document.activeElement.tagName)) render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

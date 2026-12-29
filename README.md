@@ -11,6 +11,7 @@ Ferramentas pessoais em HTML estático, sem build e sem servidor, publicadas no 
 | Mala de Viagem | `ferramentas/mala/` | Checklist da família por volume (malas, necessaires, bolsas), com etiquetas por tipo de viagem |
 | Guarda-roupa | `ferramentas/guarda-roupa/` | Peças da cápsula por categoria: o que tenho, o que falta e a lista de compras |
 | Treino | `ferramentas/treino/` | Monta treinos full body de CrossFit pelo tempo escolhido (aquecimento + EMOM, Tabata, escadas, AMRAP…), com base de exercícios editável e cronômetro |
+| Ajudante | `ferramentas/ajudante/` | Lista de tarefas de cada visita da ajudante, para enviar por WhatsApp |
 
 ## Estrutura
 
@@ -34,6 +35,7 @@ No iPhone, cada ícone da Tela de Início tem o próprio armazenamento, separado
 | Mala de Viagem | `mala-viagem:v1` |
 | Guarda-roupa | `guarda-roupa:v1` |
 | Treino | `treino:v1` |
+| Ajudante | `ajudante:v1` |
 
 ## Adicionar uma ferramenta
 
