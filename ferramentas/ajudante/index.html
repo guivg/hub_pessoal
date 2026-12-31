@@ -20,7 +20,7 @@
 .tela[hidden]{display:none}
 h2{font:600 .9375rem/1.3 var(--fonte);margin:1.5rem 0 .5rem}
 .dica{color:var(--suave);font-size:.8125rem;margin:0 0 .75rem}
-.dias{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:1rem}
+.dias{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
 .dias button{border:1px solid var(--linha);background:var(--papel);border-radius:.75rem;padding:.625rem;font-weight:600;line-height:1.3}
 .dias span{display:block;font-weight:400;font-size:.8125rem;color:var(--suave)}
 .dias button[aria-pressed="true"]{background:var(--folha);border-color:var(--folha);color:var(--folha-tinta)}
@@ -59,6 +59,8 @@ input,select{width:100%;min-width:0;background:var(--papel);border:1px solid var
 .produto{flex:1;min-width:0;display:flex;align-items:center;gap:.75rem;border:0;background:none;text-align:left;padding:.375rem 0;min-height:2.75rem;font-weight:500}
 .produto i{width:1.25rem;height:1.25rem;border:1.5px solid var(--suave);border-radius:.375rem;flex:none;display:grid;place-items:center;font-style:normal;font-size:.8125rem;line-height:1}
 .produto[aria-pressed="true"] i{background:var(--folha);border-color:var(--folha);color:var(--folha-tinta)}
+.extra{display:flex;justify-content:space-between;margin:.25rem 0 .5rem}
+.novo.extra{margin:.75rem 0 1rem}
 </style>
 </head>
 <body>
@@ -90,30 +92,47 @@ input,select{width:100%;min-width:0;background:var(--papel);border:1px solid var
 
   // [id, nome, explicação, quando]
   // quando: d1 | d2 | ambos | rodizio (uma por semana, no d2, até ser feita) | precisar (só se incluir)
+  //         extra (nos dias extras, marcados por data)
   var PADRAO = [
     ['cama', 'Trocar e lavar a roupa de cama e as toalhas', '', 'd2'],
-    ['lavar', 'Lavar as roupas', 'Usar a secadora e estender as delicadas', 'd1'],
+    ['lavar', 'Lavar e estender as roupas', '', 'd1'],
     ['higienizar', 'Higienizar verduras e legumes', '', 'd1'],
     ['cozinhar', 'Cozinhar', 'Seguir o cardápio', 'd1'],
     ['frutas', 'Picar frutas', '', 'ambos'],
     ['cozinha', 'Limpar a cozinha', '', 'ambos'],
-    ['banheiros', 'Limpar os 2 banheiros', '', 'd2'],
+    ['banheiros', 'Lavar os 2 banheiros', '', 'd2'],
     ['po', 'Tirar o pó dos quartos, da sala e da varanda', '', 'd2'],
     ['geladeira', 'Limpar a geladeira', '', 'rodizio'],
     ['vidros', 'Limpar os vidros', '', 'rodizio'],
     ['forno', 'Limpar o forno e o micro-ondas', '', 'rodizio'],
     ['armarios', 'Limpar os armários da cozinha', '', 'rodizio'],
-    ['chao', 'Aspirar e passar pano na casa', '', 'ambos'],
-    ['dobrar', 'Dobrar e guardar as roupas', '', 'ambos'],
+    ['armarios-sala', 'Limpar os armários da sala', '', 'rodizio'],
+    ['armarios-varanda', 'Limpar os armários da varanda', '', 'rodizio'],
+    ['armarios-servico', 'Limpar os armários da área de serviço', '', 'rodizio'],
+    ['armarios-banheiros', 'Limpar os armários dos banheiros', '', 'rodizio'],
+    ['chao', 'Passar pano na casa', '', 'ambos'],
+    ['panos', 'Lavar os panos de chão e os panos de prato', 'Separados: primeiro os de prato, depois os de chão', 'd2'],
+    ['mop', 'Deixar o mop limpo', 'Para usar até terça, se precisar', 'd2'],
+    ['dobrar', 'Dobrar as roupas', '', 'ambos'],
     ['passar', 'Passar roupa', '', 'precisar'],
-    ['calcados', 'Limpar calçados', '', 'precisar']
+    ['calcados', 'Limpar calçados', '', 'precisar'],
+    ['armarios-suite', 'Limpar os armários da suíte', 'Tirar tudo, limpar por dentro e guardar de volta', 'extra'],
+    ['armarios-quarto', 'Limpar os armários do outro quarto', 'Tirar tudo, limpar por dentro e guardar de volta', 'extra']
   ];
 
+  // Textos padrão que mudaram: quem ainda tem o antigo, sem edição, recebe o novo
+  var ANTIGOS = {
+    lavar: ['Lavar as roupas', 'Usar a secadora e estender as delicadas'],
+    banheiros: ['Limpar os 2 banheiros', ''],
+    chao: ['Aspirar e passar pano na casa', ''],
+    dobrar: ['Dobrar e guardar as roupas', '']
+  };
   var PRODUTOS = ['Sabão para roupas','Amaciante','Detergente','Esponjas','Desinfetante','Água sanitária','Limpador multiuso','Limpa-vidros','Álcool','Sacos de lixo','Papel-toalha','Papel higiênico'];
 
   // ── Dados ──
   // tarefas de rodízio têm feita: "AAAA-MM-DD" (última vez); a vez é da que está há mais tempo sem fazer.
   // produtos: [{ id, nome, falta }]
+  // diasExtras: ['AAAA-MM-DD']; se cair num dia normal, substitui a visita daquele dia.
   // visitas: { "AAAA-MM-DD": { marcas: {tarefa: true|false}, extras: [{id, nome}] } }
   // marcas guarda só o que difere da rotina naquele dia.
   var CHAVE = 'ajudante:v1', estado = null;
@@ -121,9 +140,33 @@ input,select{width:100%;min-width:0;background:var(--papel);border:1px solid var
   estado = normalizar(estado);
   function normalizar(e) {
     if (!e || typeof e !== 'object') e = {};
-    if (!Array.isArray(e.tarefas)) e.tarefas = PADRAO.map(function (p, i) { return { id: p[0], nome: p[1], detalhe: p[2], quando: p[3], ordem: i }; });
+    if (!Array.isArray(e.tarefas)) {
+      e.versao = 2;
+      e.tarefas = PADRAO.map(function (p, i) { return { id: p[0], nome: p[1], detalhe: p[2], quando: p[3], ordem: i }; });
+    }
+    // v2: tarefas novas entram uma vez, depois da tarefa indicada (se forem excluídas, não voltam)
+    if (!(e.versao >= 2)) {
+      e.versao = 2;
+      [['chao', ['panos', 'mop']],
+       ['armarios', ['armarios-sala', 'armarios-varanda', 'armarios-servico', 'armarios-banheiros']],
+       [null, ['armarios-suite', 'armarios-quarto']]].forEach(function (g) {
+        var antes = e.tarefas.filter(function (t) { return t.id === g[0]; })[0];
+        var base = antes ? antes.ordem : e.tarefas.reduce(function (m, t) { return Math.max(m, t.ordem); }, 0) + 1;
+        g[1].forEach(function (id, i) {
+          if (e.tarefas.some(function (t) { return t.id === id; })) return;
+          var p = PADRAO.filter(function (x) { return x[0] === id; })[0];
+          e.tarefas.push({ id: id, nome: p[1], detalhe: p[2], quando: p[3], ordem: base + (i + 1) / (g[1].length + 1) });
+        });
+      });
+    }
+    e.tarefas.forEach(function (t) {
+      var a = ANTIGOS[t.id], n = PADRAO.filter(function (p) { return p[0] === t.id; })[0];
+      if (a && t.nome === a[0]) t.nome = n[1];
+      if (a && a[1] && t.detalhe === a[1]) t.detalhe = n[2];
+    });
     if (!e.dias) e.dias = { d1: 2, d2: 4 };
     if (!e.visitas) e.visitas = {};
+    if (!Array.isArray(e.diasExtras)) e.diasExtras = [];
     if (!Array.isArray(e.produtos)) e.produtos = PRODUTOS.map(function (n, i) { return { id: 'p' + i, nome: n, falta: false }; });
     return e;
   }
@@ -146,17 +189,20 @@ input,select{width:100%;min-width:0;background:var(--papel);border:1px solid var
   function iso(d) { return d.getFullYear() + '-' + dois(d.getMonth() + 1) + '-' + dois(d.getDate()); }
   function deIso(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function curta(s) { var d = deIso(s); return d.getDate() + ' ' + MESES[d.getMonth()]; }
-  // Próxima visita de cada dia (hoje conta), a mais próxima primeiro
+  // Próxima visita de cada dia (hoje conta) e os dias extras marcados, por data
   function visitas() {
+    var hoje = iso(new Date()), extras = estado.diasExtras.filter(function (d) { return d >= hoje; });
     return ['d1', 'd2'].map(function (d) {
       var x = new Date(); x.setDate(x.getDate() + (estado.dias[d] - x.getDay() + 7) % 7);
-      return { dia: d, data: iso(x) };
-    }).sort(function (a, b) { return a.data < b.data ? -1 : 1; });
+      while (extras.indexOf(iso(x)) > -1) x.setDate(x.getDate() + 7);
+      return { dia: d, chave: d, data: iso(x) };
+    }).concat(extras.map(function (d) { return { dia: 'extra', chave: d, data: d }; }))
+      .sort(function (a, b) { return a.data < b.data ? -1 : 1; });
   }
-  var escolhido = null;
+  var escolhido = null, marcandoExtra = false;
   function atual() {
     var vs = visitas();
-    return vs.filter(function (v) { return v.dia === escolhido; })[0] || vs[0];
+    return vs.filter(function (v) { return v.chave === escolhido; })[0] || vs[0];
   }
 
   // ── Lista do dia ──
@@ -189,7 +235,7 @@ input,select{width:100%;min-width:0;background:var(--papel);border:1px solid var
   }
   function naRotina(t, v) {
     if (t.quando === 'rodizio') return v.dia === 'd2' && daVez(v.data) === t.id;
-    return t.quando === 'ambos' || t.quando === v.dia;
+    return t.quando === v.dia || (t.quando === 'ambos' && v.dia !== 'extra');
   }
   function ajustes(v) { return estado.visitas[v.data] || { marcas: {}, extras: [] }; }
   function vai(t, v) { var m = (ajustes(v).marcas || {})[t.id]; return typeof m === 'boolean' ? m : naRotina(t, v); }
@@ -233,8 +279,24 @@ input,select{width:100%;min-width:0;background:var(--papel);border:1px solid var
   function renderLista() {
     var raiz = $('dia'), v = atual(); raiz.textContent = '';
     raiz.append(el('div', { 'class': 'dias', role: 'group', 'aria-label': 'Dia' }, visitas().map(function (x) {
-      return el('button', { 'aria-pressed': String(x.dia === v.dia), onclick: function () { escolhido = x.dia; desfeito = null; render(); } }, [DIAS[estado.dias[x.dia]], el('span', {}, curta(x.data))]);
+      return el('button', { 'aria-pressed': String(x.chave === v.chave), onclick: function () { escolhido = x.chave; desfeito = null; render(); } }, [DIAS[deIso(x.data).getDay()], el('span', {}, curta(x.data) + (x.dia === 'extra' ? ' · extra' : ''))]);
     })));
+    if (marcandoExtra) {
+      var data = el('input', { type: 'date', min: iso(new Date()), 'aria-label': 'Data do dia extra' });
+      raiz.append(el('form', { 'class': 'novo extra', onsubmit: function (ev) {
+        ev.preventDefault();
+        if (!data.value || data.value < iso(new Date())) return;
+        if (estado.diasExtras.indexOf(data.value) < 0) estado.diasExtras.push(data.value);
+        escolhido = data.value; marcandoExtra = false; desfeito = null; salvar();
+      } }, [data, el('button', { 'class': 'botao', type: 'submit' }, 'Marcar')]));
+    } else {
+      raiz.append(el('div', { 'class': 'extra' }, [
+        el('button', { 'class': 'link', onclick: function () { marcandoExtra = true; render(); } }, 'Marcar dia extra'),
+        v.dia === 'extra' && el('button', { 'class': 'link', onclick: function () {
+          estado.diasExtras = estado.diasExtras.filter(function (d) { return d !== v.data; }); escolhido = null; salvar();
+        } }, 'Cancelar este dia')
+      ]));
+    }
 
     function linha(x, tirar) {
       var rodizio = x.quando === 'rodizio', feita = rodizio && x.feita === v.data;
@@ -312,7 +374,7 @@ input,select{width:100%;min-width:0;background:var(--papel);border:1px solid var
   }
   function campo(rotulo, c) { return el('label', { 'class': 'campo' }, [rotulo, c]); }
   function opcoesQuando() {
-    return [['d1', DIAS[estado.dias.d1]], ['d2', DIAS[estado.dias.d2]], ['ambos', 'Os dois dias'], ['rodizio', 'Rodízio, uma por semana'], ['precisar', 'Só quando precisar']];
+    return [['d1', DIAS[estado.dias.d1]], ['d2', DIAS[estado.dias.d2]], ['ambos', 'Os dois dias'], ['rodizio', 'Rodízio, uma por semana'], ['precisar', 'Só quando precisar'], ['extra', 'Só em dia extra']];
   }
   function renderRotina() {
     var raiz = $('tela-rotina'), ts = tarefas(); raiz.textContent = '';
